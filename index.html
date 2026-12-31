@@ -37,6 +37,17 @@
         }
     </script>
 
+    <script>
+        (function () {
+            try {
+                var p = new URLSearchParams(window.location.search).get('produk');
+                if (p && String(p).trim()) {
+                    document.documentElement.classList.add('is-product-route');
+                }
+            } catch (_) {}
+        })();
+    </script>
+
     <style>
         body {
             background-color: #09090B;
@@ -46,6 +57,14 @@
 
         .hidden {
             display: none !important;
+        }
+
+        html.is-product-route #view-login-admin {
+            display: none !important;
+        }
+
+        html.is-product-route #view-product-gate {
+            display: flex !important;
         }
 
         .no-select-code {
@@ -1025,6 +1044,7 @@
         // 2. NAVIGASI TAMPILAN & INISIALISASI HALAMAN
         // =========================================================================
         function tampilkanView(viewId) {
+            document.documentElement.classList.remove('is-product-route');
             const views = ['view-product-gate', 'view-login-admin', 'view-warning', 'view-user-product', 'view-admin'];
             for (let i = 0; i < views.length; i++) {
                 const el = document.getElementById(views[i]);
@@ -1319,9 +1339,16 @@
             const rawServerId = (typeof SERVER_INITIAL_PRODUCT_ID !== 'undefined') ? String(SERVER_INITIAL_PRODUCT_ID).trim() : '';
             const paramProduk = urlParams.get('produk') || rawServerId;
 
+            if (paramProduk) {
+                appState.activeProductId = paramProduk;
+                tampilkanView('view-product-gate');
+                muatInfoGerbangProduk(paramProduk);
+            } else {
+                tampilkanView('view-login-admin');
+            }
+
             if (isBackendConnected) {
-                try {
-                    const infoPublik = await callServer('ambilInfoPublik', []);
+                callServer('ambilInfoPublik', []).then(function (infoPublik) {
                     if (infoPublik && infoPublik.sukses) {
                         appState.waNumber = infoPublik.waNumber || '';
                         appState.waMessage = infoPublik.waMessage || appState.waMessage;
@@ -1331,17 +1358,9 @@
                         appState.webAppUrl = infoPublik.webAppUrl || '';
                         updateSemuaLinkWhatsApp();
                     }
-                } catch (err) {
+                }).catch(function (err) {
                     showToast('Gagal memuat info portal: ' + err.message, 'error');
-                }
-            }
-
-            if (paramProduk) {
-                appState.activeProductId = paramProduk;
-                tampilkanView('view-product-gate');
-                muatInfoGerbangProduk(paramProduk);
-            } else {
-                tampilkanView('view-login-admin');
+                });
             }
         });
 
