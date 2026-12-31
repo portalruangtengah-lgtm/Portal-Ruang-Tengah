@@ -390,6 +390,53 @@
                 <div id="user-files-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
             </div>
 
+            <!-- Shorten Link Generator (via is.gd / fallback TinyURL) -->
+            <div id="user-shortener-section" class="bg-[#141417] border border-[#27272A] rounded-2xl p-5 sm:p-7">
+                <div class="mb-4">
+                    <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="link-2" class="w-5 h-5 text-orange-500 shrink-0"></i>
+                        <span>Shorten Link Generator</span>
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-1">Tempel link Web App Google Apps Script Anda yang panjang untuk menghasilkan link pendek yang mudah dibagikan.</p>
+                </div>
+
+                <form id="form-shortener" onsubmit="return false;" class="space-y-3">
+                    <div>
+                        <label for="input-shortener-url" class="block text-xs font-semibold text-zinc-400 mb-1.5">URL Panjang</label>
+                        <input type="url" id="input-shortener-url" required placeholder="https://script.google.com/macros/s/.../exec"
+                            class="w-full px-4 py-3 rounded-xl bg-[#09090B] border border-[#27272A] text-sm text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/40 transition">
+                    </div>
+                    <div class="flex flex-col sm:flex-row gap-3 sm:items-end">
+                        <div class="flex-1 min-w-0">
+                            <label for="input-shortener-alias" class="block text-xs font-semibold text-zinc-400 mb-1.5">Nama Link Custom <span class="text-zinc-500 font-normal">(opsional, 5–30 huruf/angka/garis bawah)</span></label>
+                            <div class="flex items-center rounded-xl bg-[#09090B] border border-[#27272A] focus-within:border-orange-500 focus-within:ring-1 focus-within:ring-orange-500/40 transition overflow-hidden">
+                                <span class="px-3 py-3 text-xs sm:text-sm font-mono text-zinc-500 bg-zinc-900/80 border-r border-[#27272A] shrink-0">is.gd/</span>
+                                <input type="text" id="input-shortener-alias" maxlength="30" placeholder="contoh: budi_rina_2027"
+                                    class="flex-1 min-w-0 px-3 py-3 bg-transparent text-sm text-white font-mono placeholder-zinc-600 focus:outline-none">
+                            </div>
+                        </div>
+                        <button type="button" id="btn-shorten-url"
+                            class="px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white text-sm font-semibold transition flex items-center justify-center gap-2 shrink-0 cursor-pointer">
+                            <i data-lucide="scissors" class="w-4 h-4 pointer-events-none"></i>
+                            <span class="pointer-events-none">Perpendek Link</span>
+                        </button>
+                    </div>
+                </form>
+
+                <div id="shortener-result-box" class="hidden mt-4 p-4 rounded-xl bg-[#09090B] border border-emerald-500/30 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div class="min-w-0">
+                        <span class="block text-[11px] font-semibold uppercase tracking-wider text-emerald-400 mb-0.5">Link Pendek Siap Pakai (<span id="shortener-provider-label">is.gd</span>)</span>
+                        <a id="shortener-result-link" href="#" target="_blank" rel="noopener noreferrer"
+                            class="text-sm sm:text-base font-mono font-semibold text-white hover:text-orange-400 underline underline-offset-4 break-all transition"></a>
+                    </div>
+                    <button type="button" id="btn-copy-short-url"
+                        class="px-4 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center justify-center gap-1.5 shrink-0 cursor-pointer">
+                        <i data-lucide="copy" class="w-3.5 h-3.5 pointer-events-none"></i>
+                        <span class="pointer-events-none">Salin Link</span>
+                    </button>
+                </div>
+            </div>
+
             <!-- CTA Hubungi CS WhatsApp -->
             <div class="bg-[#141417] border border-emerald-500/30 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
                 <div class="text-center sm:text-left">
@@ -1061,6 +1108,13 @@
             document.getElementById('btn-cancel-akad').addEventListener('click', batalAkad);
             document.getElementById('btn-accept-akad').addEventListener('click', setujuiSyarat);
             document.getElementById('btn-exit-user-product').addEventListener('click', keluarProduk);
+            pasangListenerFormAman('form-shortener', 'btn-shorten-url', handlePerpendekLinkBuyer);
+            document.getElementById('btn-copy-short-url').addEventListener('click', function () {
+                const linkEl = document.getElementById('shortener-result-link');
+                const shortUrl = linkEl ? String(linkEl.textContent || '').trim() : '';
+                if (!shortUrl) return;
+                salinTeksKeClipboard(shortUrl, this, 'Link Pendek');
+            });
 
             document.getElementById('btn-admin-home-brand').addEventListener('click', function () {
                 tutupOverflowMenu();
@@ -1766,6 +1820,60 @@
             }
             document.body.removeChild(textarea);
             return copied;
+        }
+
+        async function handlePerpendekLinkBuyer(e) {
+            if (!validasiFormAman('form-shortener', e)) return;
+            const inputEl = document.getElementById('input-shortener-url');
+            const aliasEl = document.getElementById('input-shortener-alias');
+            const btnEl = document.getElementById('btn-shorten-url');
+            const resultBox = document.getElementById('shortener-result-box');
+            const resultLink = document.getElementById('shortener-result-link');
+            const providerLabel = document.getElementById('shortener-provider-label');
+            const targetUrl = String(inputEl.value || '').trim();
+            const customAlias = aliasEl ? String(aliasEl.value || '').trim() : '';
+
+            if (!/^https?:\/\/\S+$/i.test(targetUrl)) {
+                showToast('Masukkan URL lengkap diawali https:// atau http://', 'error');
+                inputEl.focus();
+                return;
+            }
+            if (customAlias && !/^[a-zA-Z0-9_]{5,30}$/.test(customAlias)) {
+                showToast('Nama link custom hanya boleh huruf, angka, atau garis bawah (_), panjang 5–30 karakter.', 'error');
+                if (aliasEl) aliasEl.focus();
+                return;
+            }
+
+            const origHtml = btnEl.innerHTML;
+            btnEl.disabled = true;
+            btnEl.innerHTML = '<span class="pointer-events-none">Memproses...</span>';
+
+            try {
+                const res = await callServer('perpendekLinkBuyer', [
+                    String(appState.activeProductId || ''),
+                    String(appState.buyerEmail || ''),
+                    String(appState.buyerToken || ''),
+                    targetUrl,
+                    customAlias
+                ]);
+                if (res && res.sukses && res.shortUrl) {
+                    resultLink.textContent = res.shortUrl;
+                    resultLink.href = res.shortUrl;
+                    if (providerLabel) providerLabel.textContent = res.provider || 'is.gd';
+                    resultBox.classList.remove('hidden');
+                    showToast('Link pendek berhasil dibuat.', 'success');
+                } else {
+                    resultBox.classList.add('hidden');
+                    showToast((res && res.pesan) ? res.pesan : 'Gagal memperpendek link.', 'error');
+                }
+            } catch (err) {
+                resultBox.classList.add('hidden');
+                showToast('Kendala shortener: ' + err.message, 'error');
+            } finally {
+                btnEl.disabled = false;
+                btnEl.innerHTML = origHtml;
+                refreshIkonLucide();
+            }
         }
 
         async function salinTeksKeClipboard(teks, btnEl, labelNama) {
