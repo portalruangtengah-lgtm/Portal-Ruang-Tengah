@@ -1283,6 +1283,11 @@
                 if (row) row.remove();
             });
             document.getElementById('code-inputs-container').addEventListener('click', function (e) {
+                const moveBtn = e.target.closest('button[data-move-code]');
+                if (moveBtn) {
+                    pindahBlokCode(moveBtn, moveBtn.getAttribute('data-move-code'));
+                    return;
+                }
                 const btn = e.target.closest('button[data-remove-code]');
                 if (!btn) return;
                 hapusBlokCode(btn);
@@ -2398,24 +2403,73 @@
             refreshIkonLucide();
         }
 
+        function perbaruiStatusTombolUrutCode() {
+            const blocks = document.querySelectorAll('#code-inputs-container .code-block');
+            for (let i = 0; i < blocks.length; i++) {
+                const btnUp = blocks[i].querySelector('button[data-move-code="up"]');
+                const btnDown = blocks[i].querySelector('button[data-move-code="down"]');
+                if (btnUp) {
+                    const isFirst = (i === 0);
+                    btnUp.disabled = isFirst;
+                    btnUp.classList.toggle('opacity-30', isFirst);
+                    btnUp.classList.toggle('cursor-not-allowed', isFirst);
+                }
+                if (btnDown) {
+                    const isLast = (i === blocks.length - 1);
+                    btnDown.disabled = isLast;
+                    btnDown.classList.toggle('opacity-30', isLast);
+                    btnDown.classList.toggle('cursor-not-allowed', isLast);
+                }
+            }
+        }
+
+        function pindahBlokCode(btn, arah) {
+            const container = document.getElementById('code-inputs-container');
+            const blk = btn.closest('.code-block');
+            if (!container || !blk) return;
+
+            if (arah === 'up') {
+                const prev = blk.previousElementSibling;
+                if (prev && prev.classList.contains('code-block')) {
+                    container.insertBefore(blk, prev);
+                    perbaruiStatusTombolUrutCode();
+                }
+            } else if (arah === 'down') {
+                const next = blk.nextElementSibling;
+                if (next && next.classList.contains('code-block')) {
+                    container.insertBefore(next, blk);
+                    perbaruiStatusTombolUrutCode();
+                }
+            }
+        }
+
         function tambahBlokCode(namaFile, isiKode) {
             const container = document.getElementById('code-inputs-container');
             const block = document.createElement('div');
             block.className = 'p-4 rounded-xl bg-[#141417] border border-[#27272A] space-y-3 code-block';
             block.innerHTML =
-                '<div class="flex items-center justify-between gap-3">' +
-                '<div class="flex items-center gap-2 flex-1">' +
+                '<div class="flex flex-wrap items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-2 flex-1 min-w-[200px]">' +
                 '<i data-lucide="file-code" class="w-4 h-4 text-orange-500 shrink-0"></i>' +
                 '<input type="text" required placeholder="Nama File (misal: code.gs, setup.gs, index.html)" value="' + escapeHtml(namaFile || '') + '" class="code-filename w-full max-w-xs px-3 py-1.5 rounded-lg bg-[#09090B] border border-[#27272A] text-white font-mono text-xs focus:border-orange-500 focus:outline-none">' +
                 '</div>' +
-                '<button type="button" data-remove-code="1" class="px-2.5 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition flex items-center gap-1 cursor-pointer">' +
+                '<div class="flex items-center gap-1 shrink-0">' +
+                '<button type="button" data-move-code="up" class="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-800 border border-[#27272A] transition cursor-pointer" title="Naikkan Posisi">' +
+                '<i data-lucide="arrow-up" class="w-3.5 h-3.5 pointer-events-none"></i>' +
+                '</button>' +
+                '<button type="button" data-move-code="down" class="p-1.5 rounded-lg text-zinc-300 hover:text-white hover:bg-zinc-800 border border-[#27272A] transition cursor-pointer" title="Turunkan Posisi">' +
+                '<i data-lucide="arrow-down" class="w-3.5 h-3.5 pointer-events-none"></i>' +
+                '</button>' +
+                '<button type="button" data-remove-code="1" class="px-2.5 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition flex items-center gap-1 cursor-pointer ml-1">' +
                 '<i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>' +
                 '<span class="pointer-events-none">Hapus</span>' +
                 '</button>' +
                 '</div>' +
+                '</div>' +
                 '<textarea rows="6" required placeholder="Tempelkan isi source code file ini di sini..." class="code-content w-full p-3 rounded-xl bg-[#09090B] border border-[#27272A] text-zinc-200 font-mono text-xs focus:border-orange-500 focus:outline-none leading-relaxed"></textarea>';
             block.querySelector('.code-content').value = String(isiKode || '');
             container.appendChild(block);
+            perbaruiStatusTombolUrutCode();
             refreshIkonLucide();
         }
 
@@ -2426,7 +2480,10 @@
                 return;
             }
             const blk = btn.closest('.code-block');
-            if (blk) blk.remove();
+            if (blk) {
+                blk.remove();
+                perbaruiStatusTombolUrutCode();
+            }
         }
 
         async function handleSimpanProduk(e) {
