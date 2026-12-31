@@ -1,0 +1,2632 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Portal Ruang Tengah — Pusat Tutorial & Source Code</title>
+    <link rel="icon" type="image/png" href="https://raw.githubusercontent.com/portalruangtengah-lgtm/portalruangtengah/refs/heads/main/portalruangtengah-logo.png">
+    <link rel="apple-touch-icon" href="https://raw.githubusercontent.com/portalruangtengah-lgtm/portalruangtengah/refs/heads/main/portalruangtengah-logo.png">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    <script>
+        if (typeof tailwind !== 'undefined') {
+            tailwind.config = {
+                darkMode: 'class',
+                theme: {
+                    extend: {
+                        fontFamily: {
+                            sans: ['"Plus Jakarta Sans"', 'system-ui', 'sans-serif'],
+                            mono: ['"JetBrains Mono"', 'monospace']
+                        },
+                        colors: {
+                            portal: {
+                                bg: '#09090B',
+                                card: '#141417',
+                                surface: '#1C1C21',
+                                border: '#27272A',
+                                accent: '#F97316',
+                                accentHover: '#EA580C'
+                            }
+                        }
+                    }
+                }
+            };
+        }
+    </script>
+
+    <style>
+        body {
+            background-color: #09090B;
+            color: #F4F4F5;
+            font-family: 'Plus Jakarta Sans', system-ui, -apple-system, sans-serif;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .no-select-code {
+            user-select: none;
+            -webkit-user-select: none;
+            -moz-user-select: none;
+            -ms-user-select: none;
+        }
+
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: #141417;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: #3F3F46;
+            border-radius: 4px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: #F97316;
+        }
+    </style>
+</head>
+
+<body class="min-h-screen flex flex-col antialiased selection:bg-orange-500 selection:text-white">
+
+    <!-- Variabel Injeksi Server GAS (ID Produk dari URL ?produk=...) & Konfigurasi API Decoupled -->
+    <script>
+        const SERVER_INITIAL_PRODUCT_ID = "";
+        // MODE DECOUPLED (VERCEL): Tempel URL Web App Google Apps Script (/exec) Anda di bawah ini.
+        // Biarkan kosong ("") jika file index.html ini dijalankan langsung di dalam Google Apps Script.
+        const GAS_API_URL = "https://script.google.com/macros/s/AKfycbzPbqnuSrIv6DrjhXzl-eNfTS2AXE4BQnT3w5wTUrnT-WgDZVMzwrPHuJvY0___ByPaGg/exec";
+    </script>
+
+    <!-- BANNER MODE PRATINJAU DI LUAR GOOGLE APPS SCRIPT -->
+    <div id="preview-env-banner" class="hidden bg-amber-500/10 border-b border-amber-500/30 px-4 py-2 text-center text-xs text-amber-200">
+        Pratinjau lokal di luar Google Apps Script: sambungkan ke Google Sheets &amp; Web App GAS agar data database aktif.
+    </div>
+
+    <!-- TOAST NOTIFICATION -->
+    <div id="toast-container" class="fixed top-5 right-5 z-50 flex flex-col gap-2 pointer-events-none max-w-[calc(100vw-2.5rem)]"></div>
+
+    <!-- MODAL KONFIRMASI KUSTOM -->
+    <div id="custom-confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/80 backdrop-blur-sm p-4">
+        <div class="bg-[#141417] border border-[#27272A] rounded-2xl max-w-md w-full p-6 shadow-2xl">
+            <div class="flex items-center gap-3 text-orange-500 mb-3">
+                <i data-lucide="alert-triangle" class="w-5 h-5 shrink-0"></i>
+                <h3 class="text-base font-bold text-white" id="confirm-title">Konfirmasi Tindakan</h3>
+            </div>
+            <p class="text-zinc-300 text-sm mb-6 leading-relaxed" id="confirm-message">Apakah Anda yakin ingin melanjutkan?</p>
+            <div class="flex justify-end gap-3">
+                <button type="button" id="confirm-cancel-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition cursor-pointer">Batal</button>
+                <button type="button" id="confirm-ok-btn" class="px-4 py-2 rounded-xl text-sm font-medium bg-red-600 text-white hover:bg-red-700 transition cursor-pointer">Ya, Lanjutkan</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1A: GERBANG PRODUK BUYER (JIKA MEMBUKA LINK ?produk=ID)          -->
+    <!-- ===================================================================== -->
+    <main id="view-product-gate" class="hidden flex-1 items-center justify-center p-4">
+        <div class="w-full max-w-md bg-[#141417] border border-[#27272A] rounded-2xl p-6 sm:p-8 shadow-2xl">
+            <div class="text-center mb-6">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-orange-500/10 border border-orange-500/30 mb-4">
+                    <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Portal Ruang Tengah">
+                        <rect x="3" y="3" width="30" height="30" rx="8" stroke="#F97316" stroke-width="2.2" />
+                        <path d="M12 27V16.5C12 13.1863 14.6863 10.5 18 10.5C21.3137 10.5 24 13.1863 24 16.5V27" stroke="#F4F4F5" stroke-width="2.2" stroke-linecap="round" />
+                        <path d="M18 27V21" stroke="#F97316" stroke-width="2.2" stroke-linecap="round" />
+                        <circle cx="18" cy="17.5" r="2.2" fill="#F97316" />
+                    </svg>
+                </div>
+                <span class="block text-[11px] font-bold uppercase tracking-widest text-orange-500 mb-1">Portal Ruang Tengah</span>
+                <h1 id="gate-product-name" class="text-xl sm:text-2xl font-bold text-white tracking-tight">Memuat Informasi Produk...</h1>
+                <p id="gate-product-desc" class="text-zinc-400 text-xs mt-2 leading-relaxed">Masukkan email yang Anda gunakan saat melakukan pembelian di Lynk.id untuk membuka video tutorial dan source code.</p>
+            </div>
+
+            <form id="form-product-gate" onsubmit="return false;" class="space-y-4">
+                <div>
+                    <label for="input-buyer-email" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5 text-center">Masuk Dengan Email Pembelian Lynk.id</label>
+                    <input type="email" id="input-buyer-email" required placeholder="nama@email.com" autocomplete="email"
+                        class="w-full px-4 py-3 rounded-xl bg-[#09090B] border border-[#27272A] text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/40 transition">
+                </div>
+
+                <div id="gate-password-wrapper" class="hidden">
+                    <div class="flex items-center justify-between mb-1.5">
+                        <label for="input-buyer-password" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400">Password Akun</label>
+                        <button type="button" id="btn-reset-gate-email" class="text-[11px] text-orange-400 hover:text-orange-300 cursor-pointer">Ganti Email</button>
+                    </div>
+                    <div class="relative">
+                        <input type="password" id="input-buyer-password" placeholder="Masukkan password akun Anda..." autocomplete="current-password"
+                            class="w-full px-4 py-3 rounded-xl bg-[#09090B] border border-[#27272A] text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/40 transition pr-12">
+                        <button type="button" id="btn-toggle-gate-pass" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-1 cursor-pointer" title="Lihat/Sembunyikan Password">
+                            <i data-lucide="eye" id="gate-eye-icon" class="w-5 h-5 pointer-events-none"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="button" id="btn-verify-product"
+                    class="w-full py-3.5 px-4 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-semibold shadow-lg shadow-orange-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+                    <span class="pointer-events-none">Buka Akses Produk</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4 shrink-0 pointer-events-none"></i>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-[#27272A] flex flex-col items-center gap-2.5 text-center">
+                <a id="gate-wa-link" href="#" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center justify-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition">
+                    <i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i>
+                    <span>Kendala akses atau lupa password? Hubungi CS WhatsApp</span>
+                </a>
+                <button type="button" id="btn-go-admin-login" class="text-[11px] text-zinc-500 hover:text-zinc-300 transition cursor-pointer">
+                    Masuk sebagai Administrator
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 1B: LOGIN ADMINISTRATOR (DEFAULT TANPA PARAMETER ?produk=)       -->
+    <!-- ===================================================================== -->
+    <main id="view-login-admin" class="flex flex-1 items-center justify-center p-4">
+        <div class="w-full max-w-md bg-[#141417] border border-[#27272A] rounded-2xl p-6 sm:p-8 shadow-2xl">
+            <div class="text-center mb-7">
+                <div class="inline-flex items-center justify-center w-14 h-14 rounded-2xl bg-orange-500/10 border border-orange-500/30 mb-4">
+                    <svg class="w-8 h-8" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg" aria-label="Logo Portal Ruang Tengah">
+                        <rect x="3" y="3" width="30" height="30" rx="8" stroke="#F97316" stroke-width="2.2" />
+                        <path d="M12 27V16.5C12 13.1863 14.6863 10.5 18 10.5C21.3137 10.5 24 13.1863 24 16.5V27" stroke="#F4F4F5" stroke-width="2.2" stroke-linecap="round" />
+                        <path d="M18 27V21" stroke="#F97316" stroke-width="2.2" stroke-linecap="round" />
+                        <circle cx="18" cy="17.5" r="2.2" fill="#F97316" />
+                    </svg>
+                </div>
+                <h1 class="text-2xl font-bold text-white tracking-tight">Portal Ruang Tengah</h1>
+                <p class="text-zinc-400 text-sm mt-1">Panel Kontrol Administrator</p>
+            </div>
+
+            <div class="p-3.5 rounded-xl bg-orange-500/10 border border-orange-500/25 text-xs text-orange-200 mb-6 leading-relaxed">
+                <strong>Info Pembeli:</strong> <span id="login-portal-subtitle">Untuk membuka video tutorial dan source code produk yang Anda beli, gunakan <strong>Link Khusus Produk</strong> lalu login dengan email pembelian Anda di Lynk.id.</span>
+            </div>
+
+            <form id="form-login-admin" onsubmit="return false;" class="space-y-4">
+                <div>
+                    <label for="input-admin-username" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Username Admin</label>
+                    <input type="text" id="input-admin-username" required placeholder="Masukkan username admin"
+                        class="w-full px-4 py-3 rounded-xl bg-[#09090B] border border-[#27272A] text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/40 transition">
+                </div>
+
+                <div>
+                    <label for="input-admin-password" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Password Admin</label>
+                    <div class="relative">
+                        <input type="password" id="input-admin-password" required placeholder="Masukkan password admin"
+                            class="w-full px-4 py-3 rounded-xl bg-[#09090B] border border-[#27272A] text-white placeholder-zinc-500 focus:outline-none focus:border-orange-500 focus:ring-1 focus:ring-orange-500/40 transition pr-12">
+                        <button type="button" id="btn-toggle-admin-pass" class="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-1 cursor-pointer" title="Lihat/Sembunyikan Password">
+                            <i data-lucide="eye" id="admin-eye-icon" class="w-5 h-5 pointer-events-none"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="button" id="btn-submit-admin-login"
+                    class="w-full py-3.5 px-4 rounded-xl bg-orange-500 hover:bg-orange-600 active:scale-[0.99] text-white font-semibold shadow-lg shadow-orange-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+                    <span class="pointer-events-none">Masuk ke Panel Admin</span>
+                </button>
+            </form>
+
+            <div class="mt-6 pt-5 border-t border-[#27272A] flex items-center justify-center text-center">
+                <a id="login-wa-link" href="#" target="_blank" rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1.5 text-xs font-semibold text-emerald-400 hover:text-emerald-300 transition">
+                    <i data-lucide="message-circle" class="w-4 h-4 shrink-0"></i>
+                    <span>Hubungi Customer Service (WhatsApp)</span>
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 2: LAYAR PERSETUJUAN AKAD & LISENSI PENGGUNAAN                   -->
+    <!-- ===================================================================== -->
+    <section id="view-warning" class="hidden flex-1 items-center justify-center p-4">
+        <div class="w-full max-w-2xl bg-[#141417] border border-orange-500/40 rounded-2xl p-6 md:p-9 shadow-2xl">
+            <div class="flex items-center gap-4 mb-6 pb-5 border-b border-[#27272A]">
+                <div class="w-12 h-12 rounded-xl bg-orange-500/15 border border-orange-500/35 flex items-center justify-center text-orange-500 shrink-0">
+                    <i data-lucide="shield-check" class="w-6 h-6"></i>
+                </div>
+                <div>
+                    <span class="text-xs font-bold uppercase tracking-widest text-orange-500">Perjanjian Lisensi &amp; Akad</span>
+                    <h2 class="text-lg md:text-2xl font-bold text-white mt-0.5">Hak Akses Pembeli Bersifat Personal</h2>
+                </div>
+            </div>
+
+            <p class="text-zinc-300 text-sm md:text-base mb-5 leading-relaxed">
+                Sebelum memutar video tutorial dan menyalin source code <strong id="warning-product-title" class="text-orange-400">produk ini</strong>, harap pahami dan setujui ketentuan berikut:
+            </p>
+
+            <div class="space-y-4 mb-7">
+                <div class="p-4 rounded-xl bg-[#09090B] border border-[#27272A]">
+                    <h3 class="text-white font-bold text-sm md:text-base flex items-center gap-2.5 mb-1.5">
+                        <span class="w-6 h-6 rounded-full bg-orange-500 text-white text-xs flex items-center justify-center font-bold shrink-0">1</span>
+                        <span>Penggunaan Mandiri &amp; Larangan Distribusi</span>
+                    </h3>
+                    <p class="text-zinc-300 text-sm leading-relaxed pl-8">
+                        Source code yang tersedia hanya untuk pemakaian pembeli resmi. <strong class="text-white">Dilarang menyebarluaskan, membagikan ulang, atau memperjualbelikan source code ini</strong> tanpa izin resmi.
+                    </p>
+                </div>
+
+                <div class="p-4 rounded-xl bg-[#09090B] border border-[#27272A]">
+                    <h3 class="text-white font-bold text-sm md:text-base flex items-center gap-2.5 mb-1.5">
+                        <span class="w-6 h-6 rounded-full bg-orange-500 text-white text-xs flex items-center justify-center font-bold shrink-0">2</span>
+                        <span>Tanggung Jawab Moral &amp; Hukum</span>
+                    </h3>
+                    <p class="text-zinc-300 text-sm leading-relaxed pl-8">
+                        Dengan melanjutkan akses, Anda menyetujui akad penggunaan karya digital ini secara amanah dan bertanggung jawab.
+                    </p>
+                </div>
+            </div>
+
+            <div class="flex flex-col sm:flex-row items-center justify-between gap-3 pt-4 border-t border-[#27272A]">
+                <button type="button" id="btn-cancel-akad"
+                    class="w-full sm:w-auto px-5 py-3 rounded-xl text-sm font-medium text-zinc-400 hover:text-white hover:bg-zinc-800 transition cursor-pointer">
+                    Batal &amp; Kembali
+                </button>
+                <button type="button" id="btn-accept-akad"
+                    class="w-full sm:w-auto px-6 py-3.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-lg shadow-orange-500/25 transition flex items-center justify-center gap-2 cursor-pointer">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 pointer-events-none"></i>
+                    <span class="pointer-events-none">Saya Setuju &amp; Buka Materi</span>
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 3: HALAMAN MATERI BUYER (VIDEO EMBED & READ-ONLY MULTI-CODE)     -->
+    <!-- ===================================================================== -->
+    <section id="view-user-product" class="hidden flex-1 flex-col">
+        <header class="sticky top-0 z-30 bg-[#141417]/95 backdrop-blur-md border-b border-[#27272A]">
+            <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="w-9 h-9 rounded-xl bg-orange-500/15 border border-orange-500/35 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="3" y="3" width="30" height="30" rx="8" stroke="#F97316" stroke-width="2.2" />
+                            <path d="M12 27V16.5C12 13.1863 14.6863 10.5 18 10.5C21.3137 10.5 24 13.1863 24 16.5V27" stroke="#F4F4F5" stroke-width="2.2" stroke-linecap="round" />
+                            <circle cx="18" cy="17.5" r="2.2" fill="#F97316" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="font-bold text-white text-sm sm:text-base block leading-tight">Portal Ruang Tengah</span>
+                        <span id="buyer-header-email" class="text-[11px] text-emerald-400 font-medium block truncate">Akses Materi Terverifikasi</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button type="button" id="btn-open-buyer-password-modal"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold bg-orange-500/15 hover:bg-orange-500/25 text-orange-400 border border-orange-500/30 transition flex items-center gap-1.5 cursor-pointer">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 pointer-events-none"></i>
+                        <span class="hidden sm:inline pointer-events-none" id="label-buyer-pass-btn">Atur Password</span>
+                    </button>
+                    <button type="button" id="btn-exit-user-product"
+                        class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition flex items-center gap-1.5 shrink-0 cursor-pointer">
+                        <i data-lucide="log-out" class="w-3.5 h-3.5 pointer-events-none"></i>
+                        <span class="pointer-events-none">Keluar</span>
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <div class="max-w-6xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1 space-y-6 sm:space-y-8">
+            <!-- Ajakan Halus Atur Password (tampil jika buyer belum mengatur password) -->
+            <div id="buyer-password-nudge" class="hidden bg-orange-500/10 border border-orange-500/30 rounded-2xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div class="flex items-start gap-2.5">
+                    <i data-lucide="lock" class="w-4 h-4 text-orange-400 shrink-0 mt-0.5"></i>
+                    <p class="text-xs text-zinc-200 leading-relaxed">
+                        <strong class="text-orange-300">Amankan akun Anda (opsional):</strong> Tambahkan password agar email pembelian Anda tidak dapat dipakai orang lain untuk membuka materi ini.
+                    </p>
+                </div>
+                <button type="button" id="btn-nudge-set-password"
+                    class="px-3.5 py-2 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold shrink-0 transition cursor-pointer">
+                    Tambah Password
+                </button>
+            </div>
+
+            <!-- Header Info Produk -->
+            <div class="bg-[#141417] border border-[#27272A] rounded-2xl p-5 sm:p-7">
+                <div class="flex flex-wrap items-center gap-2 mb-3">
+                    <span class="inline-block px-3 py-1 rounded-full text-xs font-mono bg-orange-500/10 text-orange-400 border border-orange-500/20" id="detail-id-badge"></span>
+                    <span class="inline-block px-3 py-1 rounded-full text-xs bg-zinc-800 text-zinc-300" id="detail-date"></span>
+                </div>
+                <h1 class="text-xl sm:text-3xl font-bold text-white leading-snug" id="detail-title"></h1>
+                <p class="text-zinc-300 text-sm md:text-base mt-2 leading-relaxed" id="detail-desc"></p>
+            </div>
+
+            <!-- Video Tutorial Embed & Multi-Video Playlist -->
+            <div class="bg-[#141417] border border-[#27272A] rounded-2xl p-5 sm:p-7">
+                <div class="mb-4">
+                    <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="play-circle" class="w-5 h-5 text-orange-500 shrink-0"></i>
+                        <span>Video Tutorial Pemasangan &amp; Penggunaan</span>
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-1">Pilih video dari daftar di bawah untuk memutar langsung di dalam portal.</p>
+                </div>
+
+                <div id="video-player-wrapper" class="hidden mb-5">
+                    <div class="aspect-video w-full rounded-xl overflow-hidden bg-black border border-[#27272A]">
+                        <iframe id="main-video-iframe" class="w-full h-full" src="" frameborder="0"
+                            allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                            allowfullscreen></iframe>
+                    </div>
+                    <p id="active-video-title" class="text-sm font-semibold text-orange-400 mt-3"></p>
+                    <div id="active-video-note" class="hidden mt-3 p-3.5 rounded-xl bg-[#09090B] border border-[#27272A]">
+                        <span class="block text-[11px] font-bold uppercase tracking-wider text-orange-400 mb-1">Catatan dari Admin</span>
+                        <p id="active-video-note-text" class="text-xs sm:text-sm text-zinc-300 leading-relaxed whitespace-pre-line"></p>
+                    </div>
+                </div>
+
+                <div id="video-playlist" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- Source Code Read-Only & Salin Per File -->
+            <div class="bg-[#141417] border border-[#27272A] rounded-2xl p-5 sm:p-7">
+                <div class="mb-5">
+                    <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="code-2" class="w-5 h-5 text-orange-500 shrink-0"></i>
+                        <span>Source Code (Mode Baca Saja)</span>
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-1">Klik ikon panah ke bawah pada tiap file untuk melihat isi kode, atau langsung tekan <strong>Salin Kode</strong> untuk ditempel ke Google Apps Script Anda.</p>
+                </div>
+
+                <div id="user-codes-container" class="space-y-4"></div>
+            </div>
+
+            <!-- File Lampiran & Unduhan (Gambar, Teks, atau File Lainnya) -->
+            <div id="user-files-section" class="bg-[#141417] border border-[#27272A] rounded-2xl p-5 sm:p-7">
+                <div class="mb-5">
+                    <h2 class="text-lg font-bold text-white flex items-center gap-2">
+                        <i data-lucide="paperclip" class="w-5 h-5 text-orange-500 shrink-0"></i>
+                        <span>File Lampiran &amp; Unduhan</span>
+                    </h2>
+                    <p class="text-xs text-zinc-400 mt-1">Unduh file gambar, panduan teks, atau aset pendukung lainnya langsung ke perangkat Anda.</p>
+                </div>
+
+                <div id="user-files-container" class="grid grid-cols-1 sm:grid-cols-2 gap-3"></div>
+            </div>
+
+            <!-- CTA Hubungi CS WhatsApp -->
+            <div class="bg-[#141417] border border-emerald-500/30 rounded-2xl p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div class="text-center sm:text-left">
+                    <h3 class="text-sm sm:text-base font-bold text-white">Mengalami kendala saat pemasangan di Google Apps Script?</h3>
+                    <p class="text-xs text-zinc-400 mt-0.5">Klik tombol di samping untuk terhubung langsung dengan tim Customer Service via WhatsApp.</p>
+                </div>
+                <a id="footer-wa-btn" href="#" target="_blank" rel="noopener noreferrer"
+                    class="w-full sm:w-auto px-5 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-700 text-white text-sm font-bold transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-600/20 shrink-0">
+                    <i data-lucide="message-circle" class="w-4 h-4"></i>
+                    <span>Hubungi CS via WhatsApp</span>
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- VIEW 4: DASHBOARD ADMINISTRATOR                                       -->
+    <!-- ===================================================================== -->
+    <section id="view-admin" class="hidden flex-1 flex-col">
+        <header class="sticky top-0 z-30 bg-[#141417]/95 backdrop-blur-md border-b border-[#27272A]">
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 h-16 flex items-center justify-between gap-3">
+                <button type="button" id="btn-admin-home-brand" class="flex items-center gap-3 min-w-0 text-left cursor-pointer group">
+                    <div class="w-9 h-9 rounded-xl bg-orange-500/15 border border-orange-500/35 flex items-center justify-center shrink-0">
+                        <svg class="w-5 h-5" viewBox="0 0 36 36" fill="none" xmlns="http://www.w3.org/2000/svg">
+                            <rect x="3" y="3" width="30" height="30" rx="8" stroke="#F97316" stroke-width="2.2" />
+                            <path d="M12 27V16.5C12 13.1863 14.6863 10.5 18 10.5C21.3137 10.5 24 13.1863 24 16.5V27" stroke="#F4F4F5" stroke-width="2.2" stroke-linecap="round" />
+                            <circle cx="18" cy="17.5" r="2.2" fill="#F97316" />
+                        </svg>
+                    </div>
+                    <div class="min-w-0">
+                        <span class="font-bold text-white group-hover:text-orange-400 transition text-sm sm:text-base block leading-tight">Portal Ruang Tengah</span>
+                        <span class="text-[11px] text-orange-400 font-semibold uppercase tracking-wider block">Panel Administrator</span>
+                    </div>
+                </button>
+
+                <!-- Menu Navigasi Hamburger di Kanan -->
+                <div class="flex items-center relative">
+                    <button type="button" id="btn-admin-overflow"
+                        class="px-3 py-2 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition flex items-center gap-1.5 cursor-pointer"
+                        aria-expanded="false" aria-controls="admin-overflow-menu" title="Menu Admin">
+                        <i data-lucide="menu" class="w-4 h-4 pointer-events-none"></i>
+                        <span class="hidden sm:inline pointer-events-none">Menu</span>
+                    </button>
+
+                    <!-- Dropdown Menu Navigasi Admin -->
+                    <div id="admin-overflow-menu"
+                        class="hidden absolute right-0 top-12 w-56 bg-[#141417] border border-[#27272A] rounded-xl shadow-2xl py-1.5 z-40">
+                        <button type="button" id="overflow-nav-produk"
+                            class="w-full px-4 py-2.5 text-left text-xs font-semibold text-orange-400 bg-orange-500/10 hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer">
+                            <i data-lucide="package" class="w-4 h-4 pointer-events-none"></i>
+                            <span class="pointer-events-none">Katalog Produk</span>
+                        </button>
+                        <button type="button" id="overflow-nav-pengaturan"
+                            class="w-full px-4 py-2.5 text-left text-xs font-medium text-zinc-200 hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer">
+                            <i data-lucide="settings" class="w-4 h-4 text-orange-400 pointer-events-none"></i>
+                            <span class="pointer-events-none">Pengaturan Portal</span>
+                        </button>
+                        <button type="button" id="overflow-refresh-data"
+                            class="w-full px-4 py-2.5 text-left text-xs font-medium text-zinc-200 hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer">
+                            <i data-lucide="refresh-cw" class="w-4 h-4 text-emerald-400 pointer-events-none"></i>
+                            <span class="pointer-events-none">Refresh Data Server</span>
+                        </button>
+                        <div class="my-1 border-t border-[#27272A]"></div>
+                        <button type="button" id="overflow-logout-admin"
+                            class="w-full px-4 py-2.5 text-left text-xs font-medium text-red-400 hover:bg-red-500/10 flex items-center gap-2.5 cursor-pointer">
+                            <i data-lucide="log-out" class="w-4 h-4 pointer-events-none"></i>
+                            <span class="pointer-events-none">Keluar Panel Admin</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <div class="max-w-7xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-6 sm:py-8 flex-1">
+
+            <!-- TAB ADMIN 1: KATALOG PRODUK -->
+            <div id="admin-tab-produk" class="space-y-6">
+                <!-- Header & CTA Tambah Produk -->
+                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+                    <div>
+                        <h2 class="text-xl sm:text-2xl font-bold text-white">Katalog Produk &amp; Akses Pembeli</h2>
+                        <p class="text-xs sm:text-sm text-zinc-400 mt-1">Kelola produk web app, link video tutorial, multi-file source code, dan passcode per produk.</p>
+                    </div>
+                    <button type="button" id="btn-open-new-product"
+                        class="w-full sm:w-auto px-5 py-3 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-sm font-bold shadow-lg shadow-orange-500/20 transition flex items-center justify-center gap-2 cursor-pointer shrink-0">
+                        <i data-lucide="plus" class="w-4 h-4 pointer-events-none"></i>
+                        <span class="pointer-events-none">Tambah Produk Baru</span>
+                    </button>
+                </div>
+
+                <!-- Grid Metrik Ringkasan (3 Kolom Kompak) -->
+                <div class="grid grid-cols-3 gap-3 sm:gap-4">
+                    <div class="bg-[#141417] border border-[#27272A] rounded-2xl p-3.5 sm:p-5">
+                        <p class="text-[11px] sm:text-xs font-medium text-zinc-400">Total Produk</p>
+                        <p id="metric-total-produk" class="text-xl sm:text-2xl font-bold text-white mt-1">0</p>
+                    </div>
+                    <div class="bg-[#141417] border border-[#27272A] rounded-2xl p-3.5 sm:p-5">
+                        <p class="text-[11px] sm:text-xs font-medium text-emerald-400">Produk Aktif</p>
+                        <p id="metric-aktif-produk" class="text-xl sm:text-2xl font-bold text-white mt-1">0</p>
+                    </div>
+                    <div class="bg-[#141417] border border-[#27272A] rounded-2xl p-3.5 sm:p-5">
+                        <p class="text-[11px] sm:text-xs font-medium text-zinc-400">Nonaktif</p>
+                        <p id="metric-nonaktif-produk" class="text-xl sm:text-2xl font-bold text-zinc-300 mt-1">0</p>
+                    </div>
+                </div>
+
+                <!-- Form Tambah / Edit Produk -->
+                <div id="admin-form-wrapper" class="hidden bg-[#141417] border border-orange-500/40 rounded-2xl p-5 sm:p-6 shadow-xl">
+                    <div class="flex items-center justify-between pb-4 mb-5 border-b border-[#27272A]">
+                        <div>
+                            <h3 class="text-lg font-bold text-white" id="form-produk-title">Tambah Produk Baru</h3>
+                            <p class="text-xs text-zinc-400 mt-0.5">ID produk dibuat otomatis berurutan untuk mencegah duplikasi.</p>
+                        </div>
+                        <button type="button" id="btn-close-form-produk" class="text-zinc-400 hover:text-white p-1.5 rounded-lg hover:bg-zinc-800 transition cursor-pointer" title="Tutup Form">
+                            <i data-lucide="x" class="w-5 h-5 pointer-events-none"></i>
+                        </button>
+                    </div>
+
+                    <form id="form-produk" onsubmit="return false;" class="space-y-6">
+                        <input type="hidden" id="prod-mode-edit" value="false">
+
+                        <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                            <div>
+                                <label for="prod-id" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">ID Produk (Otomatis)</label>
+                                <input type="text" id="prod-id" readonly
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B]/70 border border-[#27272A] text-orange-400 font-mono text-sm focus:outline-none">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="prod-nama" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Nama Produk / Aplikasi *</label>
+                                <input type="text" id="prod-nama" required placeholder="Contoh: SatuBahtera - Smart Wedding"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label for="prod-status" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Status Akses</label>
+                                <select id="prod-status"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none">
+                                    <option value="Aktif">Aktif (Dapat Diakses)</option>
+                                    <option value="Nonaktif">Nonaktif (Terkunci)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                            <div>
+                                <label for="prod-lynk-name" class="block text-xs font-semibold uppercase tracking-wider text-orange-400 mb-1.5">Judul Produk di Lynk.id</label>
+                                <input type="text" id="prod-lynk-name" placeholder="Contoh: SatuBahtera - Smart Wedding Management"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none">
+                                <span class="block text-[10px] text-zinc-500 mt-1">Dicocokkan ke kolom A (Judul Barang) di sheet Lynk.id. Kosongkan jika sama persis dengan Nama Produk.</span>
+                            </div>
+                            <div class="md:col-span-2">
+                                <label for="prod-deskripsi" class="block text-xs font-semibold uppercase tracking-wider text-zinc-400 mb-1.5">Deskripsi Singkat</label>
+                                <input type="text" id="prod-deskripsi" placeholder="Penjelasan singkat aplikasi untuk halaman pembeli..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none">
+                            </div>
+                        </div>
+                        <input type="hidden" id="prod-passcode" value="">
+
+                        <!-- Multi Video Links -->
+                        <div class="p-4 rounded-xl bg-[#09090B] border border-[#27272A] space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <label class="text-xs font-semibold uppercase tracking-wider text-orange-400 block">Daftar Video Tutorial (YouTube / Google Drive)</label>
+                                    <span class="text-[11px] text-zinc-500">Bisa menambahkan lebih dari 1 link video.</span>
+                                </div>
+                                <button type="button" id="btn-add-video-row"
+                                    class="px-3 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-xs font-semibold text-white flex items-center gap-1.5 self-start sm:self-auto transition cursor-pointer">
+                                    <i data-lucide="plus" class="w-3.5 h-3.5 pointer-events-none"></i>
+                                    <span class="pointer-events-none">Tambah Video</span>
+                                </button>
+                            </div>
+                            <div id="video-inputs-container" class="space-y-2.5"></div>
+                        </div>
+
+                        <!-- Multi File Source Code -->
+                        <div class="p-4 rounded-xl bg-[#09090B] border border-[#27272A] space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <label class="text-xs font-semibold uppercase tracking-wider text-orange-400 block">Daftar File Source Code *</label>
+                                    <span class="text-[11px] text-zinc-500">Pisahkan per file seperti setup.gs, code.gs, dan index.html agar mudah disalin pembeli.</span>
+                                </div>
+                                <button type="button" id="btn-add-code-block"
+                                    class="px-3.5 py-2 rounded-lg bg-orange-500/15 hover:bg-orange-500 text-orange-400 hover:text-white border border-orange-500/30 text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto transition cursor-pointer">
+                                    <i data-lucide="file-plus" class="w-4 h-4 pointer-events-none"></i>
+                                    <span class="pointer-events-none">Tambah File Code</span>
+                                </button>
+                            </div>
+                            <div id="code-inputs-container" class="space-y-4"></div>
+                        </div>
+
+                        <!-- Multi File Lampiran Upload (Gambar, Teks, atau File Lainnya) -->
+                        <div class="p-4 rounded-xl bg-[#09090B] border border-[#27272A] space-y-3">
+                            <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                <div>
+                                    <label class="text-xs font-semibold uppercase tracking-wider text-orange-400 block">File Lampiran Download (Gambar, Teks, atau File Lainnya)</label>
+                                    <span class="text-[11px] text-zinc-500">Opsional. Pembeli dapat langsung mengunduh file ini. Maksimal 10 MB per file.</span>
+                                </div>
+                                <label for="input-upload-files"
+                                    class="px-3.5 py-2 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-100 text-xs font-bold flex items-center gap-1.5 self-start sm:self-auto transition cursor-pointer">
+                                    <i data-lucide="upload" class="w-4 h-4 pointer-events-none"></i>
+                                    <span class="pointer-events-none">Tambah File</span>
+                                </label>
+                                <input type="file" id="input-upload-files" multiple class="hidden">
+                            </div>
+                            <div id="files-existing-container" class="space-y-2"></div>
+                            <div id="files-new-container" class="space-y-2"></div>
+                        </div>
+
+                        <div class="flex flex-col-reverse sm:flex-row justify-end gap-3 pt-2">
+                            <button type="button" id="btn-cancel-form-produk"
+                                class="px-5 py-2.5 rounded-xl text-sm font-semibold bg-zinc-800 text-zinc-300 hover:bg-zinc-700 transition cursor-pointer">
+                                Batal
+                            </button>
+                            <button type="button" id="btn-save-produk"
+                                class="px-6 py-2.5 rounded-xl text-sm font-bold bg-orange-500 hover:bg-orange-600 text-white shadow-lg shadow-orange-500/20 flex items-center justify-center gap-2 transition cursor-pointer">
+                                <i data-lucide="save" class="w-4 h-4 pointer-events-none"></i>
+                                <span class="pointer-events-none">Simpan Produk</span>
+                            </button>
+                        </div>
+                    </form>
+                </div>
+
+                <!-- Bar Search & Filter Backend -->
+                <div class="bg-[#141417] border border-[#27272A] rounded-2xl p-4 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <div class="relative flex-1">
+                        <i data-lucide="search" class="w-4 h-4 text-zinc-500 absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none"></i>
+                        <input type="text" id="admin-search-input" placeholder="Cari nama produk, ID, atau judul Lynk.id..."
+                            class="w-full pl-10 pr-4 py-2.5 rounded-xl bg-[#09090B] border border-[#27272A] text-white text-xs sm:text-sm focus:border-orange-500 focus:outline-none">
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="admin-status-filter"
+                            class="px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#27272A] text-zinc-200 text-xs sm:text-sm focus:border-orange-500 focus:outline-none">
+                            <option value="Semua">Semua Status</option>
+                            <option value="Aktif">Aktif</option>
+                            <option value="Nonaktif">Nonaktif</option>
+                        </select>
+                        <button type="button" id="btn-search-produk"
+                            class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-white text-xs sm:text-sm font-semibold transition cursor-pointer">
+                            Cari
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Loading State -->
+                <div id="admin-loading" class="hidden py-14 text-center">
+                    <div class="inline-block animate-spin rounded-full h-8 w-8 border-4 border-orange-500 border-t-transparent mb-3"></div>
+                    <p class="text-zinc-400 text-sm">Memuat daftar produk...</p>
+                </div>
+
+                <!-- Daftar Kartu Produk -->
+                <div id="admin-product-list" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+
+                <!-- Pagination Controls -->
+                <div id="admin-pagination" class="hidden flex items-center justify-between pt-2">
+                    <span id="pagination-info" class="text-xs text-zinc-400">Halaman 1 dari 1</span>
+                    <div class="flex items-center gap-2">
+                        <button type="button" id="btn-prev-page"
+                            class="px-3.5 py-2 rounded-xl bg-[#141417] border border-[#27272A] text-xs font-semibold text-zinc-300 hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+                            Sebelumnya
+                        </button>
+                        <button type="button" id="btn-next-page"
+                            class="px-3.5 py-2 rounded-xl bg-[#141417] border border-[#27272A] text-xs font-semibold text-zinc-300 hover:bg-zinc-800 disabled:opacity-40 disabled:cursor-not-allowed transition cursor-pointer">
+                            Berikutnya
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- TAB ADMIN 2: PENGATURAN PORTAL -->
+            <div id="admin-tab-pengaturan" class="hidden max-w-2xl mx-auto">
+                <div class="bg-[#141417] border border-[#27272A] rounded-2xl p-6 md:p-8 shadow-xl">
+                    <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3 mb-6">
+                        <div>
+                            <h2 class="text-xl font-bold text-white">Pengaturan Akun &amp; Portal</h2>
+                            <p class="text-xs sm:text-sm text-zinc-400 mt-1">Atur password admin, nomor CS, greeting WhatsApp, serta aturan akses portal.</p>
+                        </div>
+                        <button type="button" id="btn-back-to-produk"
+                            class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition flex items-center gap-1.5 self-start sm:self-auto cursor-pointer shrink-0">
+                            <i data-lucide="arrow-left" class="w-3.5 h-3.5 pointer-events-none"></i>
+                            <span class="pointer-events-none">Kembali ke Produk</span>
+                        </button>
+                    </div>
+
+                    <form id="form-pengaturan" onsubmit="return false;" class="space-y-5">
+                        <div class="p-4 rounded-xl bg-[#09090B] border border-[#27272A] space-y-4">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-orange-500">Kredensial Administrator</h3>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                                <div>
+                                    <label for="set-admin-user" class="block text-xs text-zinc-400 mb-1">Username Admin *</label>
+                                    <input type="text" id="set-admin-user" required
+                                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#141417] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="set-admin-pass" class="block text-xs text-zinc-400 mb-1">Password Admin *</label>
+                                    <div class="relative">
+                                        <input type="password" id="set-admin-pass" required
+                                            class="w-full px-3.5 py-2.5 pr-11 rounded-xl bg-[#141417] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none">
+                                        <button type="button" id="btn-toggle-set-admin-pass"
+                                            class="absolute right-2.5 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white p-1 cursor-pointer"
+                                            title="Lihat/Sembunyikan Password Admin">
+                                            <i data-lucide="eye" id="set-admin-eye-icon" class="w-4 h-4 pointer-events-none"></i>
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-[#09090B] border border-[#27272A] space-y-4">
+                            <div class="flex items-center justify-between gap-2">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-emerald-400">Customer Service WhatsApp</h3>
+                                <a id="btn-test-wa-cs" href="#" target="_blank" rel="noopener noreferrer"
+                                    class="text-[11px] font-semibold text-emerald-400 hover:text-emerald-300 transition flex items-center gap-1">
+                                    <i data-lucide="external-link" class="w-3 h-3"></i>
+                                    <span>Tes Link WA CS</span>
+                                </a>
+                            </div>
+                            <div>
+                                <label for="set-wa-number" class="block text-xs text-zinc-400 mb-1">Nomor Telepon CS (Bisa ketik 08... atau 628...) *</label>
+                                <input type="text" id="set-wa-number" required placeholder="6281234567890"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#141417] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none">
+                            </div>
+                            <div>
+                                <label for="set-wa-message" class="block text-xs text-zinc-400 mb-1">Greeting / Template Pesan WA Otomatis</label>
+                                <textarea id="set-wa-message" rows="2" placeholder="Halo Admin Portal Ruang Tengah, saya butuh bantuan..."
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#141417] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none"></textarea>
+                            </div>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-[#09090B] border border-[#27272A] space-y-4">
+                            <div class="flex flex-wrap items-center justify-between gap-2">
+                                <h3 class="text-xs font-bold uppercase tracking-wider text-sky-400">Integrasi Google Sheet Lynk.id</h3>
+                                <button type="button" id="btn-test-lynk-sheet"
+                                    class="px-3 py-1.5 rounded-lg bg-sky-500/15 hover:bg-sky-500/25 text-sky-300 border border-sky-500/30 text-[11px] font-semibold transition flex items-center gap-1 cursor-pointer">
+                                    <i data-lucide="refresh-cw" class="w-3 h-3 pointer-events-none"></i>
+                                    <span class="pointer-events-none">Tes Koneksi Sheet</span>
+                                </button>
+                            </div>
+                            <div>
+                                <label for="set-lynk-sheet-id" class="block text-xs text-zinc-400 mb-1">URL atau Spreadsheet ID Lynk.id *</label>
+                                <input type="text" id="set-lynk-sheet-id" placeholder="1QDka92vQpR9C5n1wFlM4ybb9x2GTLKETy_N1r1Nf2C4"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#141417] border border-[#27272A] text-white font-mono text-xs focus:border-orange-500 focus:outline-none">
+                            </div>
+                            <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                                <div class="col-span-2 sm:col-span-2">
+                                    <label for="set-lynk-sheet-name" class="block text-xs text-zinc-400 mb-1">Nama Tab</label>
+                                    <input type="text" id="set-lynk-sheet-name" placeholder="Kosongkan = tab pertama otomatis"
+                                        class="w-full px-3 py-2 rounded-xl bg-[#141417] border border-[#27272A] text-white text-xs focus:border-orange-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="set-lynk-col-produk" class="block text-xs text-zinc-400 mb-1">Kol. Produk</label>
+                                    <input type="text" id="set-lynk-col-produk" placeholder="A"
+                                        class="w-full px-3 py-2 rounded-xl bg-[#141417] border border-[#27272A] text-white font-mono text-xs uppercase text-center focus:border-orange-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="set-lynk-col-status" class="block text-xs text-zinc-400 mb-1">Kol. Status</label>
+                                    <input type="text" id="set-lynk-col-status" placeholder="P"
+                                        class="w-full px-3 py-2 rounded-xl bg-[#141417] border border-[#27272A] text-white font-mono text-xs uppercase text-center focus:border-orange-500 focus:outline-none">
+                                </div>
+                                <div>
+                                    <label for="set-lynk-col-email" class="block text-xs text-zinc-400 mb-1">Kol. Email</label>
+                                    <input type="text" id="set-lynk-col-email" placeholder="Q"
+                                        class="w-full px-3 py-2 rounded-xl bg-[#141417] border border-[#27272A] text-white font-mono text-xs uppercase text-center focus:border-orange-500 focus:outline-none">
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                                <div>
+                                    <label for="set-lynk-col-name" class="block text-xs text-zinc-400 mb-1">Kol. Nama Buyer (Opsional)</label>
+                                    <input type="text" id="set-lynk-col-name" placeholder="R"
+                                        class="w-full px-3 py-2 rounded-xl bg-[#141417] border border-[#27272A] text-white font-mono text-xs uppercase text-center focus:border-orange-500 focus:outline-none">
+                                </div>
+                                <div class="sm:col-span-2">
+                                    <label for="set-lynk-status-valid" class="block text-xs text-zinc-400 mb-1">Status Pembayaran Valid (pisahkan koma)</label>
+                                    <input type="text" id="set-lynk-status-valid" placeholder="SUCCESS,PAID,COMPLETED,SETTLED,LUNAS"
+                                        class="w-full px-3 py-2 rounded-xl bg-[#141417] border border-[#27272A] text-white font-mono text-xs focus:border-orange-500 focus:outline-none">
+                                </div>
+                            </div>
+                            <p id="lynk-test-result" class="hidden text-xs rounded-xl px-3 py-2 border"></p>
+                        </div>
+
+                        <div class="p-4 rounded-xl bg-[#09090B] border border-[#27272A] space-y-4">
+                            <h3 class="text-xs font-bold uppercase tracking-wider text-orange-400">Pengaturan Portal &amp; Pengiriman Akses</h3>
+                            <div>
+                                <label for="set-portal-subtitle" class="block text-xs text-zinc-400 mb-1">Teks Info Pembeli (Tampil di Halaman Awal)</label>
+                                <textarea id="set-portal-subtitle" rows="2"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#141417] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none"></textarea>
+                            </div>
+                            <div>
+                                <label for="set-share-template" class="block text-xs text-zinc-400 mb-1">Template Pesan Salin Link Akses (Variabel: {NAMA_PRODUK}, {LINK})</label>
+                                <textarea id="set-share-template" rows="3"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#141417] border border-[#27272A] text-white font-mono text-xs focus:border-orange-500 focus:outline-none"></textarea>
+                            </div>
+                            <div>
+                                <label for="set-require-akad" class="block text-xs text-zinc-400 mb-1">Wajib Setujui Layar Akad / Lisensi Sebelum Buka Materi?</label>
+                                <select id="set-require-akad"
+                                    class="w-full px-3.5 py-2.5 rounded-xl bg-[#141417] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none">
+                                    <option value="Ya">Ya — Tampilkan Layar Akad Sebelum Materi</option>
+                                    <option value="Tidak">Tidak — Langsung Buka Materi Setelah Email Valid</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <button type="button" id="btn-save-settings"
+                            class="w-full py-3.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white font-bold text-sm shadow-lg shadow-orange-500/20 transition flex items-center justify-center gap-2 cursor-pointer">
+                            <i data-lucide="save" class="w-4 h-4 pointer-events-none"></i>
+                            <span class="pointer-events-none">Simpan Perubahan Pengaturan</span>
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+    </section>
+
+    <!-- MODAL ATUR / UBAH PASSWORD BUYER (OPSIONAL) -->
+    <div id="modal-buyer-password" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="w-full max-w-md bg-[#141417] border border-[#27272A] rounded-2xl p-6 shadow-2xl space-y-4">
+            <div class="flex items-start justify-between gap-3">
+                <div>
+                    <h3 id="modal-buyer-pass-title" class="text-base font-bold text-white">Atur Password Akun</h3>
+                    <p class="text-xs text-zinc-400 mt-0.5">Opsional. Melindungi akses email <span id="modal-buyer-pass-email" class="text-orange-400 font-mono"></span> saat login berikutnya.</p>
+                </div>
+                <button type="button" id="btn-close-buyer-pass-modal" class="text-zinc-400 hover:text-white p-1 cursor-pointer">
+                    <i data-lucide="x" class="w-5 h-5 pointer-events-none"></i>
+                </button>
+            </div>
+            <form id="form-buyer-password" onsubmit="return false;" class="space-y-3.5">
+                <div id="wrap-buyer-old-pass" class="hidden">
+                    <label for="input-buyer-old-pass" class="block text-xs font-semibold text-zinc-400 mb-1">Password Lama</label>
+                    <input type="password" id="input-buyer-old-pass" placeholder="Masukkan password lama..."
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none">
+                </div>
+                <div>
+                    <label for="input-buyer-new-pass" class="block text-xs font-semibold text-zinc-400 mb-1">Password Baru (min. 6 karakter)</label>
+                    <input type="password" id="input-buyer-new-pass" required minlength="6" placeholder="Minimal 6 karakter..."
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none">
+                </div>
+                <div>
+                    <label for="input-buyer-confirm-pass" class="block text-xs font-semibold text-zinc-400 mb-1">Ulangi Password Baru</label>
+                    <input type="password" id="input-buyer-confirm-pass" required minlength="6" placeholder="Ketik ulang password baru..."
+                        class="w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#27272A] text-white text-sm focus:border-orange-500 focus:outline-none">
+                </div>
+                <div class="flex items-center justify-end gap-2 pt-2">
+                    <button type="button" id="btn-cancel-buyer-pass" class="px-4 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold cursor-pointer">Batal</button>
+                    <button type="button" id="btn-save-buyer-pass" class="px-4 py-2.5 rounded-xl bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold cursor-pointer">Simpan Password</button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- ===================================================================== -->
+    <!-- GLOBAL COPYRIGHT FOOTER                                               -->
+    <!-- ===================================================================== -->
+    <footer class="w-full py-5 px-4 border-t border-[#27272A] bg-[#09090B] text-center mt-auto">
+        <p class="text-xs text-zinc-500 font-medium tracking-wide">
+            Copyrights 2027 - <span class="text-zinc-300 font-semibold">ScaleUp Culture Indonesia</span>
+        </p>
+    </footer>
+
+    <!-- ===================================================================== -->
+    <!-- JAVASCRIPT FRONTEND LOGIC (TANPA NESTED TEMPLATE LITERALS / DUMMY)    -->
+    <!-- ===================================================================== -->
+    <script>
+        const isGasEnvironment = (typeof google !== 'undefined' && google.script && google.script.run);
+        const normalizedGasApiUrl = (typeof GAS_API_URL === 'string') ? GAS_API_URL.trim() : '';
+        const isDecoupledApiMode = Boolean(normalizedGasApiUrl);
+        const isBackendConnected = isGasEnvironment || isDecoupledApiMode;
+
+        const appState = {
+            waNumber: '',
+            waMessage: 'Halo Admin Portal Ruang Tengah, saya butuh bantuan terkait akses produk.',
+            portalSubtitle: 'Untuk membuka video tutorial dan source code produk yang Anda beli, gunakan Link Khusus Produk lalu login dengan email pembelian Anda di Lynk.id.',
+            shareTemplate: 'Akses Produk: *{NAMA_PRODUK}*\nLink Portal: {LINK}\nMasuk menggunakan email yang Anda pakai saat pembelian di Lynk.id.',
+            requireAkad: 'Ya',
+            webAppUrl: '',
+            activeProductId: '',
+            buyerEmail: '',
+            buyerName: '',
+            buyerToken: '',
+            buyerHasPassword: false,
+            verifiedProduct: null,
+            pendingExistingFiles: [],
+            pendingNewFiles: [],
+            adminAuth: null,
+            currentTab: 'produk',
+            query: '',
+            statusFilter: 'Semua',
+            page: 1,
+            limit: 6,
+            totalPages: 1
+        };
+
+        const appCache = {
+            adminPages: {},
+            metrics: { total: 0, aktif: 0, nonaktif: 0 },
+            nextId: '',
+            config: null
+        };
+
+        // =========================================================================
+        // 1. KOMUNIKASI SERVER GAS (DECOUPLED FETCH / LEGACY GOOGLE.SCRIPT.RUN)
+        // =========================================================================
+        function callServer(methodName, args) {
+            const payloadArgs = Array.isArray(args) ? args : [];
+
+            if (isDecoupledApiMode) {
+                return fetch(normalizedGasApiUrl, {
+                    method: 'POST',
+                    // Wajib text/plain agar browser tidak mengirim CORS preflight (OPTIONS) ke GAS
+                    headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+                    body: JSON.stringify({ action: methodName, args: payloadArgs })
+                }).then(function (response) {
+                    if (!response.ok) {
+                        throw new Error('HTTP ' + response.status + ': Gagal menghubungi API Google Apps Script.');
+                    }
+                    return response.text();
+                }).then(function (rawText) {
+                    try {
+                        return JSON.parse(rawText);
+                    } catch (parseErr) {
+                        throw new Error('Respons API bukan JSON valid. Pastikan URL GAS diakhiri /exec dan akses diatur ke "Anyone".');
+                    }
+                });
+            }
+
+            return new Promise(function (resolve, reject) {
+                if (isGasEnvironment) {
+                    const runner = google.script.run
+                        .withSuccessHandler(resolve)
+                        .withFailureHandler(function (err) {
+                            const msg = (err && err.message) ? err.message : String(err || 'Terjadi kesalahan pada server GAS.');
+                            reject(new Error(msg));
+                        });
+                    if (typeof runner[methodName] !== 'function') {
+                        reject(new Error('Fungsi server "' + methodName + '" tidak ditemukan di file .gs.'));
+                        return;
+                    }
+                    runner[methodName].apply(runner, payloadArgs);
+                } else {
+                    reject(new Error('Portal belum terhubung ke backend. Isi konstanta GAS_API_URL dengan URL Web App GAS (/exec) untuk mode Vercel.'));
+                }
+            });
+        }
+
+        function pasangListenerFormAman(formId, btnId, handler) {
+            const form = document.getElementById(formId);
+            const btn = document.getElementById(btnId);
+            if (btn) {
+                btn.addEventListener('click', function (e) {
+                    handler(e);
+                });
+            }
+            if (form) {
+                form.addEventListener('submit', function (e) {
+                    e.preventDefault();
+                    handler(e);
+                });
+                form.addEventListener('keydown', function (e) {
+                    if (e.key === 'Enter' && e.target && e.target.tagName !== 'TEXTAREA') {
+                        e.preventDefault();
+                        handler(e);
+                    }
+                });
+            }
+        }
+
+        function validasiFormAman(formId, e) {
+            if (e && typeof e.preventDefault === 'function') e.preventDefault();
+            const form = document.getElementById(formId);
+            if (!form) return true;
+            if (typeof form.checkValidity === 'function' && !form.checkValidity()) {
+                if (typeof form.reportValidity === 'function') form.reportValidity();
+                const firstInvalid = form.querySelector(':invalid');
+                if (firstInvalid && typeof firstInvalid.focus === 'function') firstInvalid.focus();
+                showToast('Harap lengkapi semua kolom wajib dengan format yang benar.', 'error');
+                return false;
+            }
+            return true;
+        }
+
+        function refreshIkonLucide() {
+            if (typeof lucide !== 'undefined' && typeof lucide.createIcons === 'function') {
+                lucide.createIcons();
+            }
+        }
+
+        // =========================================================================
+        // 2. NAVIGASI TAMPILAN & INISIALISASI HALAMAN
+        // =========================================================================
+        function tampilkanView(viewId) {
+            const views = ['view-product-gate', 'view-login-admin', 'view-warning', 'view-user-product', 'view-admin'];
+            for (let i = 0; i < views.length; i++) {
+                const el = document.getElementById(views[i]);
+                if (!el) continue;
+                if (views[i] === viewId) {
+                    el.classList.remove('hidden');
+                    el.classList.add('flex');
+                } else {
+                    el.classList.add('hidden');
+                    el.classList.remove('flex');
+                }
+            }
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+            refreshIkonLucide();
+        }
+
+        function normalisasiWaLokal(raw) {
+            let digits = String(raw || '').replace(/[^0-9]/g, '');
+            if (digits.indexOf('0') === 0) {
+                digits = '62' + digits.substring(1);
+            }
+            return digits;
+        }
+
+        function buatUrlWhatsApp(num, msg) {
+            const cleanNum = normalisasiWaLokal(num);
+            if (!cleanNum) return '#';
+            return 'https://wa.me/' + cleanNum + '?text=' + encodeURIComponent(msg || '');
+        }
+
+        function updateSemuaLinkWhatsApp() {
+            const waHref = buatUrlWhatsApp(appState.waNumber, appState.waMessage);
+            const linkIds = ['gate-wa-link', 'login-wa-link', 'footer-wa-btn'];
+            for (let i = 0; i < linkIds.length; i++) {
+                const el = document.getElementById(linkIds[i]);
+                if (el) el.href = waHref;
+            }
+            const subEl = document.getElementById('login-portal-subtitle');
+            if (subEl && appState.portalSubtitle) {
+                subEl.textContent = appState.portalSubtitle;
+            }
+            updatePratinjauLinkWaPengaturan();
+        }
+
+        function updatePratinjauLinkWaPengaturan() {
+            const previewEl = document.getElementById('btn-test-wa-cs');
+            const numInput = document.getElementById('set-wa-number');
+            const msgInput = document.getElementById('set-wa-message');
+            if (!previewEl || !numInput || !msgInput) return;
+            const numVal = numInput.value.trim() || appState.waNumber;
+            const msgVal = msgInput.value.trim() || appState.waMessage;
+            previewEl.href = buatUrlWhatsApp(numVal, msgVal);
+        }
+
+        function bindStaticEventListeners() {
+            pasangListenerFormAman('form-login-admin', 'btn-submit-admin-login', handleLoginAdmin);
+            pasangListenerFormAman('form-product-gate', 'btn-verify-product', handleVerifikasiEmailBuyer);
+            pasangListenerFormAman('form-buyer-password', 'btn-save-buyer-pass', handleSimpanPasswordBuyer);
+            pasangListenerFormAman('form-produk', 'btn-save-produk', handleSimpanProduk);
+            pasangListenerFormAman('form-pengaturan', 'btn-save-settings', handleSimpanPengaturan);
+
+            document.getElementById('btn-toggle-gate-pass').addEventListener('click', function () {
+                togglePasswordInput('input-buyer-password', 'gate-eye-icon');
+            });
+            document.getElementById('btn-reset-gate-email').addEventListener('click', resetGateKeEmail);
+            document.getElementById('btn-open-buyer-password-modal').addEventListener('click', bukaModalPasswordBuyer);
+            document.getElementById('btn-nudge-set-password').addEventListener('click', bukaModalPasswordBuyer);
+            document.getElementById('btn-close-buyer-pass-modal').addEventListener('click', tutupModalPasswordBuyer);
+            document.getElementById('btn-cancel-buyer-pass').addEventListener('click', tutupModalPasswordBuyer);
+            document.getElementById('btn-test-lynk-sheet').addEventListener('click', handleTesKoneksiLynk);
+            document.getElementById('btn-toggle-admin-pass').addEventListener('click', function () {
+                togglePasswordInput('input-admin-password', 'admin-eye-icon');
+            });
+            document.getElementById('btn-toggle-set-admin-pass').addEventListener('click', function () {
+                togglePasswordInput('set-admin-pass', 'set-admin-eye-icon');
+            });
+            document.getElementById('btn-go-admin-login').addEventListener('click', function () {
+                tampilkanView('view-login-admin');
+            });
+
+            document.getElementById('btn-cancel-akad').addEventListener('click', batalAkad);
+            document.getElementById('btn-accept-akad').addEventListener('click', setujuiSyarat);
+            document.getElementById('btn-exit-user-product').addEventListener('click', keluarProduk);
+
+            document.getElementById('btn-admin-home-brand').addEventListener('click', function () {
+                tutupOverflowMenu();
+                switchAdminTab('produk');
+            });
+            document.getElementById('btn-back-to-produk').addEventListener('click', function () {
+                switchAdminTab('produk');
+            });
+            document.getElementById('overflow-nav-produk').addEventListener('click', function () {
+                tutupOverflowMenu();
+                switchAdminTab('produk');
+            });
+            document.getElementById('overflow-nav-pengaturan').addEventListener('click', function () {
+                tutupOverflowMenu();
+                switchAdminTab('pengaturan');
+            });
+            document.getElementById('overflow-refresh-data').addEventListener('click', function () {
+                tutupOverflowMenu();
+                paksaRefreshDataAdmin();
+            });
+            document.getElementById('overflow-logout-admin').addEventListener('click', function () {
+                tutupOverflowMenu();
+                logoutAdmin();
+            });
+            document.getElementById('set-wa-number').addEventListener('input', updatePratinjauLinkWaPengaturan);
+            document.getElementById('set-wa-message').addEventListener('input', updatePratinjauLinkWaPengaturan);
+
+            const overflowBtn = document.getElementById('btn-admin-overflow');
+            const overflowMenu = document.getElementById('admin-overflow-menu');
+            overflowBtn.addEventListener('click', function (e) {
+                e.stopPropagation();
+                const isHidden = overflowMenu.classList.contains('hidden');
+                overflowMenu.classList.toggle('hidden');
+                overflowBtn.setAttribute('aria-expanded', isHidden ? 'true' : 'false');
+            });
+            document.addEventListener('click', function (e) {
+                if (!overflowMenu.classList.contains('hidden') && !overflowMenu.contains(e.target) && e.target !== overflowBtn) {
+                    tutupOverflowMenu();
+                }
+            });
+
+            document.getElementById('btn-open-new-product').addEventListener('click', function () {
+                bukaFormProduk(null);
+            });
+            document.getElementById('btn-close-form-produk').addEventListener('click', tutupFormProduk);
+            document.getElementById('btn-cancel-form-produk').addEventListener('click', tutupFormProduk);
+            document.getElementById('btn-add-video-row').addEventListener('click', function () {
+                tambahBarisVideo('', '', '');
+            });
+            document.getElementById('btn-add-code-block').addEventListener('click', function () {
+                tambahBlokCode('', '');
+            });
+            document.getElementById('input-upload-files').addEventListener('change', handlePilihFileLampiran);
+
+            document.getElementById('btn-search-produk').addEventListener('click', function () {
+                jalankanFilterPencarian();
+            });
+            document.getElementById('admin-search-input').addEventListener('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    e.preventDefault();
+                    jalankanFilterPencarian();
+                }
+            });
+            document.getElementById('admin-status-filter').addEventListener('change', function () {
+                jalankanFilterPencarian();
+            });
+            document.getElementById('btn-prev-page').addEventListener('click', function () {
+                if (appState.page > 1) {
+                    appState.page -= 1;
+                    muatDataDashboardAdmin(false);
+                }
+            });
+            document.getElementById('btn-next-page').addEventListener('click', function () {
+                if (appState.page < appState.totalPages) {
+                    appState.page += 1;
+                    muatDataDashboardAdmin(false);
+                }
+            });
+
+            // Event delegation untuk kartu produk Admin (anti inline string breaking)
+            document.getElementById('admin-product-list').addEventListener('click', function (e) {
+                const btn = e.target.closest('button[data-action]');
+                if (!btn) return;
+                const action = btn.getAttribute('data-action');
+                const productId = btn.getAttribute('data-id');
+                if (!productId) return;
+
+                if (action === 'copy-access') {
+                    salinInfoAksesProduk(productId);
+                } else if (action === 'toggle-status') {
+                    toggleStatusProdukCepat(productId);
+                } else if (action === 'edit') {
+                    editProduk(productId);
+                } else if (action === 'delete') {
+                    konfirmasiHapusProduk(productId);
+                }
+            });
+
+            // Event delegation untuk playlist video Buyer
+            document.getElementById('video-playlist').addEventListener('click', function (e) {
+                const btn = e.target.closest('button[data-video-index]');
+                if (!btn || !appState.verifiedProduct) return;
+                const idx = parseInt(btn.getAttribute('data-video-index'), 10);
+                const vids = appState.verifiedProduct.videos || [];
+                if (isNaN(idx) || !vids[idx]) return;
+                putarVideoTerpilih(vids[idx], idx);
+            });
+
+            // Event delegation untuk toggle lihat/sembunyikan & tombol Salin Kode Buyer
+            document.getElementById('user-codes-container').addEventListener('click', function (e) {
+                const toggleBtn = e.target.closest('button[data-toggle-code]');
+                if (toggleBtn) {
+                    const card = toggleBtn.closest('.code-card');
+                    const preEl = card ? card.querySelector('pre') : null;
+                    if (!preEl) return;
+                    const akanBuka = preEl.classList.contains('hidden');
+                    preEl.classList.toggle('hidden');
+                    toggleBtn.setAttribute('aria-expanded', akanBuka ? 'true' : 'false');
+                    toggleBtn.innerHTML = '<i data-lucide="' + (akanBuka ? 'chevron-up' : 'chevron-down') + '" class="w-4 h-4 pointer-events-none"></i>';
+                    refreshIkonLucide();
+                    return;
+                }
+                const btn = e.target.closest('button[data-code-index]');
+                if (!btn || !appState.verifiedProduct) return;
+                const idx = parseInt(btn.getAttribute('data-code-index'), 10);
+                const codes = appState.verifiedProduct.codes || [];
+                if (isNaN(idx) || !codes[idx]) return;
+                salinTeksKeClipboard(codes[idx].isiKode || '', btn, codes[idx].namaFile || 'code');
+            });
+
+            // Event delegation untuk download File Lampiran Buyer
+            document.getElementById('user-files-container').addEventListener('click', function (e) {
+                const btn = e.target.closest('button[data-download-file-id]');
+                if (!btn) return;
+                const fileId = btn.getAttribute('data-download-file-id');
+                if (fileId) handleDownloadFileBuyer(fileId, btn);
+            });
+
+            // Event delegation untuk hapus lampiran Admin (eksisting & baru)
+            document.getElementById('files-existing-container').addEventListener('click', function (e) {
+                const btn = e.target.closest('button[data-remove-existing-file]');
+                if (!btn) return;
+                const idx = parseInt(btn.getAttribute('data-remove-existing-file'), 10);
+                if (!isNaN(idx)) {
+                    appState.pendingExistingFiles.splice(idx, 1);
+                    renderDaftarLampiranFormAdmin();
+                }
+            });
+            document.getElementById('files-new-container').addEventListener('click', function (e) {
+                const btn = e.target.closest('button[data-remove-new-file]');
+                if (!btn) return;
+                const idx = parseInt(btn.getAttribute('data-remove-new-file'), 10);
+                if (!isNaN(idx)) {
+                    appState.pendingNewFiles.splice(idx, 1);
+                    renderDaftarLampiranFormAdmin();
+                }
+            });
+
+            // Event delegation untuk hapus baris video / blok code di Form Produk
+            document.getElementById('video-inputs-container').addEventListener('click', function (e) {
+                const btn = e.target.closest('button[data-remove-video]');
+                if (!btn) return;
+                const row = btn.closest('.video-row');
+                if (row) row.remove();
+            });
+            document.getElementById('code-inputs-container').addEventListener('click', function (e) {
+                const btn = e.target.closest('button[data-remove-code]');
+                if (!btn) return;
+                hapusBlokCode(btn);
+            });
+        }
+
+        function tutupOverflowMenu() {
+            const menu = document.getElementById('admin-overflow-menu');
+            const btn = document.getElementById('btn-admin-overflow');
+            if (menu) menu.classList.add('hidden');
+            if (btn) btn.setAttribute('aria-expanded', 'false');
+        }
+
+        window.addEventListener('error', function (ev) {
+            if (ev && ev.message) {
+                try { showToast('Kendala halaman: ' + ev.message, 'error'); } catch (_) {}
+            }
+        });
+
+        window.addEventListener('DOMContentLoaded', async function () {
+            bindStaticEventListeners();
+            refreshIkonLucide();
+
+            if (!isBackendConnected) {
+                document.getElementById('preview-env-banner').classList.remove('hidden');
+            }
+
+            const urlParams = new URLSearchParams(window.location.search);
+            const rawServerId = (typeof SERVER_INITIAL_PRODUCT_ID !== 'undefined') ? String(SERVER_INITIAL_PRODUCT_ID).trim() : '';
+            const paramProduk = urlParams.get('produk') || rawServerId;
+
+            if (isBackendConnected) {
+                try {
+                    const infoPublik = await callServer('ambilInfoPublik', []);
+                    if (infoPublik && infoPublik.sukses) {
+                        appState.waNumber = infoPublik.waNumber || '';
+                        appState.waMessage = infoPublik.waMessage || appState.waMessage;
+                        appState.portalSubtitle = infoPublik.portalSubtitle || appState.portalSubtitle;
+                        appState.shareTemplate = infoPublik.shareTemplate || appState.shareTemplate;
+                        appState.requireAkad = infoPublik.requireAkad || 'Ya';
+                        appState.webAppUrl = infoPublik.webAppUrl || '';
+                        updateSemuaLinkWhatsApp();
+                    }
+                } catch (err) {
+                    showToast('Gagal memuat info portal: ' + err.message, 'error');
+                }
+            }
+
+            if (paramProduk) {
+                appState.activeProductId = paramProduk;
+                tampilkanView('view-product-gate');
+                muatInfoGerbangProduk(paramProduk);
+            } else {
+                tampilkanView('view-login-admin');
+            }
+        });
+
+        // =========================================================================
+        // 3. ALUR BUYER: GERBANG PASSCODE -> AKAD -> VIDEO & CODE READ-ONLY
+        // =========================================================================
+        function togglePasswordInput(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (!input) return;
+            if (input.type === 'password') {
+                input.type = 'text';
+                if (icon) icon.setAttribute('data-lucide', 'eye-off');
+            } else {
+                input.type = 'password';
+                if (icon) icon.setAttribute('data-lucide', 'eye');
+            }
+            refreshIkonLucide();
+        }
+
+        async function muatInfoGerbangProduk(productId) {
+            const titleEl = document.getElementById('gate-product-name');
+            const descEl = document.getElementById('gate-product-desc');
+            const verifyBtn = document.getElementById('btn-verify-product');
+
+            try {
+                const res = await callServer('ambilInfoProdukPublik', [String(productId)]);
+                if (res && res.sukses) {
+                    titleEl.textContent = res.nama;
+                    if (res.deskripsi) descEl.textContent = res.deskripsi;
+                    verifyBtn.disabled = false;
+                    verifyBtn.classList.remove('opacity-50', 'cursor-not-allowed');
+                } else {
+                    titleEl.textContent = 'Akses Tidak Tersedia';
+                    descEl.textContent = (res && res.pesan) ? res.pesan : 'Produk tidak ditemukan.';
+                    verifyBtn.disabled = true;
+                    verifyBtn.classList.add('opacity-50', 'cursor-not-allowed');
+                }
+            } catch (err) {
+                titleEl.textContent = 'Gagal Memuat Produk';
+                descEl.textContent = err.message;
+            }
+        }
+
+        function resetGateKeEmail() {
+            const passWrap = document.getElementById('gate-password-wrapper');
+            const passInput = document.getElementById('input-buyer-password');
+            const emailInput = document.getElementById('input-buyer-email');
+            if (passWrap) passWrap.classList.add('hidden');
+            if (passInput) {
+                passInput.value = '';
+                passInput.required = false;
+                passInput.type = 'password';
+            }
+            if (emailInput) {
+                emailInput.readOnly = false;
+                emailInput.classList.remove('opacity-70');
+                emailInput.focus();
+            }
+        }
+
+        function perbaruiUiStatusPasswordBuyer() {
+            const headerEmail = document.getElementById('buyer-header-email');
+            const nudge = document.getElementById('buyer-password-nudge');
+            const labelBtn = document.getElementById('label-buyer-pass-btn');
+            if (headerEmail) {
+                headerEmail.textContent = appState.buyerName
+                    ? (appState.buyerName + ' • ' + appState.buyerEmail)
+                    : (appState.buyerEmail || 'Akses Materi Terverifikasi');
+            }
+            if (nudge) {
+                if (appState.buyerHasPassword) {
+                    nudge.classList.add('hidden');
+                } else {
+                    nudge.classList.remove('hidden');
+                }
+            }
+            if (labelBtn) {
+                labelBtn.textContent = appState.buyerHasPassword ? 'Ubah Password' : 'Atur Password';
+            }
+        }
+
+        function bukaModalPasswordBuyer() {
+            const modal = document.getElementById('modal-buyer-password');
+            const title = document.getElementById('modal-buyer-pass-title');
+            const emailSpan = document.getElementById('modal-buyer-pass-email');
+            const oldWrap = document.getElementById('wrap-buyer-old-pass');
+            const oldInput = document.getElementById('input-buyer-old-pass');
+            const newInput = document.getElementById('input-buyer-new-pass');
+            const confInput = document.getElementById('input-buyer-confirm-pass');
+            if (!modal) return;
+            title.textContent = appState.buyerHasPassword ? 'Ubah Password Akun' : 'Atur Password Akun';
+            emailSpan.textContent = appState.buyerEmail || '';
+            if (appState.buyerHasPassword) {
+                oldWrap.classList.remove('hidden');
+                oldInput.required = true;
+            } else {
+                oldWrap.classList.add('hidden');
+                oldInput.required = false;
+            }
+            oldInput.value = '';
+            newInput.value = '';
+            confInput.value = '';
+            modal.classList.remove('hidden');
+            refreshIkonLucide();
+        }
+
+        function tutupModalPasswordBuyer() {
+            const modal = document.getElementById('modal-buyer-password');
+            if (modal) modal.classList.add('hidden');
+        }
+
+        async function handleSimpanPasswordBuyer(e) {
+            if (!validasiFormAman('form-buyer-password', e)) return;
+            const passLama = document.getElementById('input-buyer-old-pass').value;
+            const passBaru = document.getElementById('input-buyer-new-pass').value;
+            const passConf = document.getElementById('input-buyer-confirm-pass').value;
+
+            if (passBaru.length < 6) {
+                showToast('Password minimal harus 6 karakter.', 'error');
+                return;
+            }
+            if (passBaru !== passConf) {
+                showToast('Konfirmasi password baru tidak sama.', 'error');
+                return;
+            }
+
+            const btn = document.getElementById('btn-save-buyer-pass');
+            const ori = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = 'Menyimpan...';
+
+            try {
+                const res = await callServer('simpanPasswordBuyer', [
+                    String(appState.activeProductId),
+                    String(appState.buyerEmail),
+                    String(appState.buyerToken),
+                    String(passBaru),
+                    String(passLama)
+                ]);
+                if (res && res.sukses) {
+                    appState.buyerHasPassword = true;
+                    perbaruiUiStatusPasswordBuyer();
+                    tutupModalPasswordBuyer();
+                    showToast(res.pesan || 'Password akun berhasil disimpan.', 'success');
+                } else {
+                    showToast((res && res.pesan) ? res.pesan : 'Gagal menyimpan password.', 'error');
+                }
+            } catch (err) {
+                showToast('Gagal menyimpan password: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = ori;
+            }
+        }
+
+        async function handleVerifikasiEmailBuyer(e) {
+            if (!validasiFormAman('form-product-gate', e)) return;
+            const emailInput = document.getElementById('input-buyer-email');
+            const passWrap = document.getElementById('gate-password-wrapper');
+            const passInput = document.getElementById('input-buyer-password');
+            const email = emailInput.value.trim().toLowerCase();
+            const password = passWrap && !passWrap.classList.contains('hidden') ? passInput.value : '';
+            const btn = document.getElementById('btn-verify-product');
+            const originalHtml = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="pointer-events-none">Memeriksa Akses...</span>';
+
+            try {
+                const res = await callServer('verifikasiEmailBuyer', [
+                    String(appState.activeProductId),
+                    email,
+                    password
+                ]);
+                if (res && res.sukses && res.produk) {
+                    appState.buyerEmail = res.email || email;
+                    appState.buyerName = res.namaBuyer || '';
+                    appState.buyerToken = res.token || '';
+                    appState.buyerHasPassword = Boolean(res.hasPassword);
+                    appState.verifiedProduct = res.produk;
+                    perbaruiUiStatusPasswordBuyer();
+                    if (appState.requireAkad === 'Tidak') {
+                        renderHalamanMateriProduk(res.produk);
+                        tampilkanView('view-user-product');
+                        showToast('Akses dibuka. Selamat mengikuti panduan!', 'success');
+                    } else {
+                        document.getElementById('warning-product-title').textContent = res.produk.nama;
+                        tampilkanView('view-warning');
+                    }
+                } else if (res && res.perluPassword) {
+                    passWrap.classList.remove('hidden');
+                    passInput.required = true;
+                    emailInput.readOnly = true;
+                    emailInput.classList.add('opacity-70');
+                    passInput.focus();
+                    showToast(res.pesan || 'Masukkan password akun Anda untuk melanjutkan.', 'info');
+                } else {
+                    showToast((res && res.pesan) ? res.pesan : 'Email tidak memiliki akses untuk produk ini.', 'error');
+                }
+            } catch (err) {
+                showToast('Gagal memverifikasi: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                refreshIkonLucide();
+            }
+        }
+
+        function batalAkad() {
+            appState.verifiedProduct = null;
+            appState.buyerToken = '';
+            appState.buyerEmail = '';
+            appState.buyerName = '';
+            appState.buyerHasPassword = false;
+            resetGateKeEmail();
+            tampilkanView('view-product-gate');
+        }
+
+        function setujuiSyarat() {
+            if (!appState.verifiedProduct) return;
+            perbaruiUiStatusPasswordBuyer();
+            renderHalamanMateriProduk(appState.verifiedProduct);
+            tampilkanView('view-user-product');
+            showToast('Akses dibuka. Selamat mengikuti panduan!', 'success');
+        }
+
+        function keluarProduk() {
+            appState.verifiedProduct = null;
+            appState.buyerToken = '';
+            appState.buyerEmail = '';
+            appState.buyerName = '';
+            appState.buyerHasPassword = false;
+            document.getElementById('input-buyer-email').value = '';
+            resetGateKeEmail();
+            document.getElementById('main-video-iframe').src = '';
+            tampilkanView('view-product-gate');
+        }
+
+        function putarVideoTerpilih(videoObj, idx) {
+            const playerWrapper = document.getElementById('video-player-wrapper');
+            const iframeEl = document.getElementById('main-video-iframe');
+            const activeTitleEl = document.getElementById('active-video-title');
+            const noteBoxEl = document.getElementById('active-video-note');
+            const noteTextEl = document.getElementById('active-video-note-text');
+            const embedUrl = konversiKeEmbedUrl(videoObj.url);
+
+            iframeEl.src = embedUrl;
+            activeTitleEl.textContent = 'Sedang Memutar: ' + (videoObj.judul || ('Video ' + (idx + 1)));
+            playerWrapper.classList.remove('hidden');
+
+            const catatanText = String(videoObj.catatan || '').trim();
+            if (noteBoxEl && noteTextEl) {
+                if (catatanText) {
+                    noteTextEl.textContent = catatanText;
+                    noteBoxEl.classList.remove('hidden');
+                } else {
+                    noteTextEl.textContent = '';
+                    noteBoxEl.classList.add('hidden');
+                }
+            }
+
+            const allItems = document.querySelectorAll('#video-playlist button[data-video-index]');
+            for (let i = 0; i < allItems.length; i++) {
+                if (parseInt(allItems[i].getAttribute('data-video-index'), 10) === idx) {
+                    allItems[i].classList.add('border-orange-500', 'bg-orange-500/10');
+                } else {
+                    allItems[i].classList.remove('border-orange-500', 'bg-orange-500/10');
+                }
+            }
+        }
+
+        function formatUkuranFile(bytes) {
+            const num = Number(bytes) || 0;
+            if (num <= 0) return '';
+            if (num < 1024) return String(num) + ' B';
+            if (num < 1024 * 1024) return (num / 1024).toFixed(1) + ' KB';
+            return (num / (1024 * 1024)).toFixed(2) + ' MB';
+        }
+
+        function renderHalamanMateriProduk(produk) {
+            document.getElementById('detail-id-badge').textContent = produk.id || '';
+            document.getElementById('detail-date').textContent = 'Diperbarui: ' + (produk.tanggal || '-');
+            document.getElementById('detail-title').textContent = produk.nama || '';
+            document.getElementById('detail-desc').textContent = produk.deskripsi || 'Tidak ada deskripsi tambahan.';
+
+            const playlistEl = document.getElementById('video-playlist');
+            const playerWrapper = document.getElementById('video-player-wrapper');
+            const iframeEl = document.getElementById('main-video-iframe');
+            playlistEl.innerHTML = '';
+            playerWrapper.classList.add('hidden');
+            iframeEl.src = '';
+
+            const videos = Array.isArray(produk.videos) ? produk.videos : [];
+            if (videos.length === 0) {
+                playlistEl.innerHTML = '<p class="text-sm text-zinc-500 col-span-2">Belum ada video tutorial pada produk ini.</p>';
+            } else {
+                for (let i = 0; i < videos.length; i++) {
+                    const vid = videos[i];
+                    const judulSafe = escapeHtml(vid.judul || ('Video ' + (i + 1)));
+                    const hasNote = Boolean(String(vid.catatan || '').trim());
+                    const btn = document.createElement('button');
+                    btn.type = 'button';
+                    btn.setAttribute('data-video-index', String(i));
+                    btn.className = 'p-3.5 rounded-xl bg-[#09090B] hover:bg-zinc-800/80 border border-[#27272A] hover:border-orange-500/50 text-left transition flex items-center gap-3 cursor-pointer';
+                    btn.innerHTML =
+                        '<div class="w-9 h-9 rounded-lg bg-orange-500/10 text-orange-500 flex items-center justify-center shrink-0 pointer-events-none">' +
+                        '<i data-lucide="play" class="w-4 h-4"></i>' +
+                        '</div>' +
+                        '<div class="min-w-0 flex-1 pointer-events-none">' +
+                        '<p class="text-sm font-semibold text-white leading-snug">' + judulSafe + '</p>' +
+                        '<p class="text-[11px] text-zinc-400 mt-0.5">' + (hasNote ? 'Klik untuk memutar &amp; baca catatan' : 'Klik untuk memutar video') + '</p>' +
+                        '</div>';
+                    playlistEl.appendChild(btn);
+                }
+                putarVideoTerpilih(videos[0], 0);
+            }
+
+            const codesContainer = document.getElementById('user-codes-container');
+            codesContainer.innerHTML = '';
+            const codes = Array.isArray(produk.codes) ? produk.codes : [];
+
+            if (codes.length === 0) {
+                codesContainer.innerHTML = '<p class="text-sm text-zinc-500">Belum ada file source code pada produk ini.</p>';
+            } else {
+                for (let i = 0; i < codes.length; i++) {
+                    const fileObj = codes[i];
+                    const namaSafe = escapeHtml(fileObj.namaFile || ('file_' + (i + 1)));
+
+                    const card = document.createElement('div');
+                    card.className = 'rounded-xl bg-[#09090B] border border-[#27272A] overflow-hidden code-card';
+
+                    const header = document.createElement('div');
+                    header.className = 'px-4 py-3 bg-[#18181B] flex items-center justify-between gap-3';
+                    header.innerHTML =
+                        '<div class="flex items-center gap-2 min-w-0">' +
+                        '<i data-lucide="file-code" class="w-4 h-4 text-orange-500 shrink-0"></i>' +
+                        '<span class="font-mono text-sm font-bold text-white break-all">' + namaSafe + '</span>' +
+                        '</div>' +
+                        '<div class="flex items-center gap-2 shrink-0">' +
+                        '<button type="button" data-code-index="' + String(i) + '" class="px-3.5 py-1.5 rounded-lg bg-orange-500 hover:bg-orange-600 text-white text-xs font-bold transition flex items-center gap-1.5 cursor-pointer">' +
+                        '<i data-lucide="copy" class="w-3.5 h-3.5 pointer-events-none"></i>' +
+                        '<span class="pointer-events-none">Salin Kode</span>' +
+                        '</button>' +
+                        '<button type="button" data-toggle-code="' + String(i) + '" aria-expanded="false" title="Lihat / Sembunyikan Kode" class="p-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition flex items-center justify-center cursor-pointer">' +
+                        '<i data-lucide="chevron-down" class="w-4 h-4 pointer-events-none"></i>' +
+                        '</button>' +
+                        '</div>';
+
+                    const pre = document.createElement('pre');
+                    pre.className = 'hidden p-4 text-xs font-mono text-zinc-300 overflow-x-auto max-h-96 leading-relaxed no-select-code border-t border-[#27272A]';
+                    pre.textContent = fileObj.isiKode || '';
+
+                    card.appendChild(header);
+                    card.appendChild(pre);
+                    codesContainer.appendChild(card);
+                }
+            }
+
+            const filesContainer = document.getElementById('user-files-container');
+            filesContainer.innerHTML = '';
+            const files = Array.isArray(produk.files) ? produk.files : [];
+            if (files.length === 0) {
+                filesContainer.innerHTML = '<p class="text-sm text-zinc-500 col-span-2">Belum ada file lampiran tambahan pada produk ini.</p>';
+            } else {
+                for (let f = 0; f < files.length; f++) {
+                    const att = files[f];
+                    const fNameSafe = escapeHtml(att.namaFile || ('lampiran_' + (f + 1)));
+                    const fSize = formatUkuranFile(att.ukuranBytes);
+                    const isImg = String(att.mimeType || '').indexOf('image/') === 0;
+                    const iconName = isImg ? 'image' : 'file-down';
+
+                    const fCard = document.createElement('div');
+                    fCard.className = 'p-3.5 rounded-xl bg-[#09090B] border border-[#27272A] flex items-center justify-between gap-3';
+                    fCard.innerHTML =
+                        '<div class="flex items-center gap-3 min-w-0">' +
+                        '<div class="w-9 h-9 rounded-lg bg-orange-500/10 text-orange-400 flex items-center justify-center shrink-0">' +
+                        '<i data-lucide="' + iconName + '" class="w-4 h-4"></i>' +
+                        '</div>' +
+                        '<div class="min-w-0">' +
+                        '<p class="text-xs sm:text-sm font-semibold text-white break-all">' + fNameSafe + '</p>' +
+                        (fSize ? '<p class="text-[11px] text-zinc-400 mt-0.5">' + escapeHtml(fSize) + '</p>' : '') +
+                        '</div>' +
+                        '</div>' +
+                        '<button type="button" data-download-file-id="' + escapeHtml(att.fileId) + '" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-bold transition flex items-center gap-1.5 shrink-0 cursor-pointer">' +
+                        '<i data-lucide="download" class="w-3.5 h-3.5 pointer-events-none"></i>' +
+                        '<span class="pointer-events-none">Download</span>' +
+                        '</button>';
+                    filesContainer.appendChild(fCard);
+                }
+            }
+
+            refreshIkonLucide();
+        }
+
+        async function handleDownloadFileBuyer(fileId, btnEl) {
+            const originalHtml = btnEl.innerHTML;
+            btnEl.disabled = true;
+            btnEl.innerHTML = '<span class="pointer-events-none">Mengunduh...</span>';
+
+            try {
+                const res = await callServer('ambilFileDownloadProduk', [
+                    String(appState.activeProductId),
+                    String(appState.buyerEmail),
+                    String(appState.buyerToken),
+                    String(fileId)
+                ]);
+                if (!res || !res.sukses || !res.base64Data) {
+                    showToast((res && res.pesan) ? res.pesan : 'Gagal mengunduh file lampiran.', 'error');
+                    return;
+                }
+                const binaryStr = atob(res.base64Data);
+                const len = binaryStr.length;
+                const bytes = new Uint8Array(len);
+                for (let i = 0; i < len; i++) {
+                    bytes[i] = binaryStr.charCodeAt(i);
+                }
+                const blob = new Blob([bytes], { type: res.mimeType || 'application/octet-stream' });
+                const url = URL.createObjectURL(blob);
+                const link = document.createElement('a');
+                link.href = url;
+                link.download = res.namaFile || 'lampiran';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+                setTimeout(function () { URL.revokeObjectURL(url); }, 2000);
+                showToast('File "' + (res.namaFile || 'lampiran') + '" berhasil diunduh!', 'success');
+            } catch (err) {
+                showToast('Gagal mengunduh file: ' + err.message, 'error');
+            } finally {
+                btnEl.disabled = false;
+                btnEl.innerHTML = originalHtml;
+                refreshIkonLucide();
+            }
+        }
+
+        function konversiKeEmbedUrl(rawUrl) {
+            const url = String(rawUrl || '').trim();
+            if (!url) return '';
+
+            const ytMatch = url.match(/(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
+            if (ytMatch && ytMatch[1]) {
+                return 'https://www.youtube.com/embed/' + ytMatch[1] + '?rel=0';
+            }
+
+            const driveMatch = url.match(/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?id=)([a-zA-Z0-9_-]+)/);
+            if (driveMatch && driveMatch[1]) {
+                return 'https://drive.google.com/file/d/' + driveMatch[1] + '/preview';
+            }
+
+            return url;
+        }
+
+        function tandaiTombolTersalin(btnEl) {
+            if (!btnEl) return;
+            const original = btnEl.innerHTML;
+            btnEl.classList.remove('bg-orange-500', 'hover:bg-orange-600');
+            btnEl.classList.add('bg-emerald-600');
+            btnEl.innerHTML = '<i data-lucide="check" class="w-3.5 h-3.5 pointer-events-none"></i><span class="pointer-events-none">Tersalin!</span>';
+            refreshIkonLucide();
+            setTimeout(function () {
+                btnEl.classList.remove('bg-emerald-600');
+                btnEl.classList.add('bg-orange-500', 'hover:bg-orange-600');
+                btnEl.innerHTML = original;
+                refreshIkonLucide();
+            }, 1800);
+        }
+
+        function fallbackCopyExecCommand(teks) {
+            const textarea = document.createElement('textarea');
+            textarea.value = teks;
+            textarea.setAttribute('readonly', '');
+            textarea.style.position = 'fixed';
+            textarea.style.left = '-9999px';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            let copied = false;
+            try {
+                copied = document.execCommand('copy');
+            } catch (e) {
+                copied = false;
+            }
+            document.body.removeChild(textarea);
+            return copied;
+        }
+
+        async function salinTeksKeClipboard(teks, btnEl, labelNama) {
+            const strTeks = String(teks || '');
+            let berhasil = false;
+
+            if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+                try {
+                    await navigator.clipboard.writeText(strTeks);
+                    berhasil = true;
+                } catch (e) {
+                    berhasil = fallbackCopyExecCommand(strTeks);
+                }
+            } else {
+                berhasil = fallbackCopyExecCommand(strTeks);
+            }
+
+            if (berhasil) {
+                showToast('"' + labelNama + '" berhasil disalin!', 'success');
+                tandaiTombolTersalin(btnEl);
+            } else {
+                showToast('Gagal menyalin otomatis. Izinkan akses clipboard di browser.', 'error');
+            }
+        }
+
+        // =========================================================================
+        // 4. ALUR ADMIN: LOGIN, CACHE MEMORI, SEARCH/FILTER/PAGINATION, CRUD
+        // =========================================================================
+        async function handleLoginAdmin(e) {
+            if (!validasiFormAman('form-login-admin', e)) return;
+            const username = document.getElementById('input-admin-username').value.trim();
+            const password = document.getElementById('input-admin-password').value.trim();
+            const btn = document.getElementById('btn-submit-admin-login');
+            const originalHtml = btn.innerHTML;
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="pointer-events-none">Memeriksa Akses...</span>';
+
+            try {
+                const res = await callServer('prosesLoginAdmin', [username, password]);
+                if (res && res.sukses) {
+                    appState.adminAuth = { username: username, password: password };
+                    appCache.nextId = res.nextId || '';
+                    invalidasiCacheAdmin(true);
+                    showToast(res.pesan || 'Login berhasil!', 'success');
+                    tampilkanView('view-admin');
+                    switchAdminTab('produk');
+                } else {
+                    showToast((res && res.pesan) ? res.pesan : 'Username atau Password salah.', 'error');
+                }
+            } catch (err) {
+                showToast('Kendala login: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                refreshIkonLucide();
+            }
+        }
+
+        function logoutAdmin() {
+            appState.adminAuth = null;
+            appState.query = '';
+            appState.statusFilter = 'Semua';
+            appState.page = 1;
+            invalidasiCacheAdmin(true);
+            document.getElementById('input-admin-password').value = '';
+            document.getElementById('admin-search-input').value = '';
+            document.getElementById('admin-status-filter').value = 'Semua';
+            tutupFormProduk();
+            tampilkanView('view-login-admin');
+            showToast('Anda telah keluar dari Panel Admin.', 'info');
+        }
+
+        function invalidasiCacheAdmin(includeConfig) {
+            appCache.adminPages = {};
+            if (includeConfig) {
+                appCache.config = null;
+            }
+        }
+
+        function buatCacheKeyAdmin() {
+            return appState.query + '|' + appState.statusFilter + '|' + String(appState.page);
+        }
+
+        function paksaRefreshDataAdmin() {
+            invalidasiCacheAdmin(true);
+            if (appState.currentTab === 'pengaturan') {
+                muatPengaturanAdmin(true);
+            } else {
+                muatDataDashboardAdmin(true);
+            }
+        }
+
+        function switchAdminTab(tabName) {
+            appState.currentTab = tabName;
+            const tabProduk = document.getElementById('admin-tab-produk');
+            const tabPengaturan = document.getElementById('admin-tab-pengaturan');
+            const menuProduk = document.getElementById('overflow-nav-produk');
+            const menuPengaturan = document.getElementById('overflow-nav-pengaturan');
+
+            if (tabName === 'produk') {
+                tabProduk.classList.remove('hidden');
+                tabPengaturan.classList.add('hidden');
+                if (menuProduk) menuProduk.className = 'w-full px-4 py-2.5 text-left text-xs font-semibold text-orange-400 bg-orange-500/10 hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer';
+                if (menuPengaturan) menuPengaturan.className = 'w-full px-4 py-2.5 text-left text-xs font-medium text-zinc-200 hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer';
+                muatDataDashboardAdmin(false);
+            } else {
+                tabProduk.classList.add('hidden');
+                tabPengaturan.classList.remove('hidden');
+                if (menuPengaturan) menuPengaturan.className = 'w-full px-4 py-2.5 text-left text-xs font-semibold text-orange-400 bg-orange-500/10 hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer';
+                if (menuProduk) menuProduk.className = 'w-full px-4 py-2.5 text-left text-xs font-medium text-zinc-200 hover:bg-zinc-800 flex items-center gap-2.5 cursor-pointer';
+                muatPengaturanAdmin(false);
+            }
+            refreshIkonLucide();
+        }
+
+        function jalankanFilterPencarian() {
+            appState.query = document.getElementById('admin-search-input').value.trim();
+            appState.statusFilter = document.getElementById('admin-status-filter').value;
+            appState.page = 1;
+            muatDataDashboardAdmin(false);
+        }
+
+        async function muatDataDashboardAdmin(forceRefresh) {
+            const cacheKey = buatCacheKeyAdmin();
+            if (!forceRefresh && appCache.adminPages[cacheKey]) {
+                terapkanDataAdminDariHasil(appCache.adminPages[cacheKey]);
+                return;
+            }
+
+            const loadingEl = document.getElementById('admin-loading');
+            const listEl = document.getElementById('admin-product-list');
+            loadingEl.classList.remove('hidden');
+            listEl.innerHTML = '';
+
+            try {
+                const opsi = {
+                    query: appState.query,
+                    status: appState.statusFilter,
+                    page: appState.page,
+                    limit: appState.limit
+                };
+                const res = await callServer('ambilDaftarProdukAdmin', [opsi, appState.adminAuth]);
+                loadingEl.classList.add('hidden');
+
+                if (res && res.sukses) {
+                    appCache.adminPages[cacheKey] = res;
+                    terapkanDataAdminDariHasil(res);
+                } else {
+                    showToast((res && res.pesan) ? res.pesan : 'Gagal memuat produk.', 'error');
+                }
+            } catch (err) {
+                loadingEl.classList.add('hidden');
+                showToast('Error memuat produk: ' + err.message, 'error');
+            }
+        }
+
+        function terapkanDataAdminDariHasil(res) {
+            if (res.webAppUrl) appState.webAppUrl = res.webAppUrl;
+            if (res.nextId) appCache.nextId = res.nextId;
+
+            const metrics = res.metrics || { total: 0, aktif: 0, nonaktif: 0 };
+            appCache.metrics = metrics;
+            renderMetricsAdmin(metrics);
+
+            const pag = res.pagination || { page: 1, totalPages: 1, totalItems: 0 };
+            appState.page = pag.page || 1;
+            appState.totalPages = pag.totalPages || 1;
+
+            renderDaftarProdukAdmin(res.data || []);
+            renderPaginationAdmin(pag);
+        }
+
+        function renderMetricsAdmin(metrics) {
+            document.getElementById('metric-total-produk').textContent = String(metrics.total || 0);
+            document.getElementById('metric-aktif-produk').textContent = String(metrics.aktif || 0);
+            document.getElementById('metric-nonaktif-produk').textContent = String(metrics.nonaktif || 0);
+        }
+
+        function renderPaginationAdmin(pag) {
+            const pagEl = document.getElementById('admin-pagination');
+            const infoEl = document.getElementById('pagination-info');
+            const prevBtn = document.getElementById('btn-prev-page');
+            const nextBtn = document.getElementById('btn-next-page');
+
+            if (!pag || pag.totalItems === 0) {
+                pagEl.classList.add('hidden');
+                return;
+            }
+
+            pagEl.classList.remove('hidden');
+            infoEl.textContent = 'Halaman ' + String(pag.page) + ' dari ' + String(pag.totalPages) + ' (' + String(pag.totalItems) + ' produk)';
+            prevBtn.disabled = pag.page <= 1;
+            nextBtn.disabled = pag.page >= pag.totalPages;
+        }
+
+        function ambilProdukDariCacheSaatIni(productId) {
+            const cacheKey = buatCacheKeyAdmin();
+            const pageData = appCache.adminPages[cacheKey];
+            if (!pageData || !Array.isArray(pageData.data)) return null;
+            for (let i = 0; i < pageData.data.length; i++) {
+                if (pageData.data[i].id === productId) return pageData.data[i];
+            }
+            return null;
+        }
+
+        function renderDaftarProdukAdmin(daftar) {
+            const listEl = document.getElementById('admin-product-list');
+            listEl.innerHTML = '';
+
+            if (!daftar || daftar.length === 0) {
+                listEl.innerHTML =
+                    '<div class="col-span-full bg-[#141417] border border-dashed border-[#27272A] rounded-2xl p-10 text-center">' +
+                    '<i data-lucide="package-open" class="w-10 h-10 text-zinc-500 mx-auto mb-3"></i>' +
+                    '<h3 class="text-base font-bold text-white">Produk Tidak Ditemukan</h3>' +
+                    '<p class="text-xs text-zinc-400 mt-1">Ubah kata kunci pencarian atau klik "Tambah Produk Baru".</p>' +
+                    '</div>';
+                refreshIkonLucide();
+                return;
+            }
+
+            for (let i = 0; i < daftar.length; i++) {
+                const prod = daftar[i];
+                const isAktif = (prod.status !== 'Nonaktif');
+                const jumlahVideo = Array.isArray(prod.videos) ? prod.videos.length : 0;
+                const jumlahCode = Array.isArray(prod.codes) ? prod.codes.length : 0;
+                const jumlahFile = Array.isArray(prod.files) ? prod.files.length : 0;
+                const statusBadgeClass = isAktif
+                    ? 'bg-emerald-500/15 text-emerald-400 border-emerald-500/30'
+                    : 'bg-zinc-800 text-zinc-400 border-zinc-700';
+
+                const card = document.createElement('div');
+                card.className = 'bg-[#141417] border border-[#27272A] hover:border-zinc-700 rounded-2xl p-5 flex flex-col justify-between gap-4 shadow-lg transition';
+                card.innerHTML =
+                    '<div>' +
+                    '<div class="flex flex-wrap items-center justify-between gap-2 mb-3">' +
+                    '<div class="flex flex-wrap items-center gap-2">' +
+                    '<span class="px-2.5 py-1 rounded-lg bg-zinc-800 text-zinc-200 font-mono text-xs font-semibold">' + escapeHtml(prod.id) + '</span>' +
+                    '<span class="px-2.5 py-1 rounded-lg border text-xs font-semibold ' + statusBadgeClass + '">' + escapeHtml(prod.status || 'Aktif') + '</span>' +
+                    '</div>' +
+                    '<span class="text-[11px] text-zinc-500">' + escapeHtml(prod.tanggal || '') + '</span>' +
+                    '</div>' +
+                    '<h3 class="text-base sm:text-lg font-bold text-white leading-snug">' + escapeHtml(prod.nama) + '</h3>' +
+                    '<p class="text-xs text-zinc-400 mt-1.5 leading-relaxed">' + escapeHtml(prod.deskripsi || 'Tidak ada deskripsi tambahan.') + '</p>' +
+                    '<div class="flex flex-wrap items-center gap-3 mt-4 pt-3.5 border-t border-[#27272A] text-xs text-zinc-300">' +
+                    '<span class="px-2.5 py-1 rounded-lg bg-sky-500/10 border border-sky-500/20 text-sky-300 font-medium">Lynk.id: ' + escapeHtml(prod.namaProdukLynk || prod.nama) + '</span>' +
+                    '<span class="flex items-center gap-1.5"><i data-lucide="video" class="w-3.5 h-3.5 text-orange-500"></i>' + String(jumlahVideo) + ' Video</span>' +
+                    '<span class="flex items-center gap-1.5"><i data-lucide="file-code" class="w-3.5 h-3.5 text-orange-500"></i>' + String(jumlahCode) + ' File Code</span>' +
+                    '<span class="flex items-center gap-1.5"><i data-lucide="paperclip" class="w-3.5 h-3.5 text-orange-500"></i>' + String(jumlahFile) + ' Lampiran</span>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div class="flex flex-wrap items-center gap-2 pt-1">' +
+                    '<button type="button" data-action="copy-access" data-id="' + escapeHtml(prod.id) + '" class="flex-1 py-2.5 px-3 rounded-xl bg-orange-500/15 hover:bg-orange-500 text-orange-400 hover:text-white border border-orange-500/30 text-xs font-bold transition flex items-center justify-center gap-1.5 cursor-pointer">' +
+                    '<i data-lucide="share-2" class="w-3.5 h-3.5 pointer-events-none"></i>' +
+                    '<span class="pointer-events-none">Salin Link Akses</span>' +
+                    '</button>' +
+                    '<button type="button" data-action="toggle-status" data-id="' + escapeHtml(prod.id) + '" class="px-3 py-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 text-xs font-semibold transition cursor-pointer" title="Aktifkan/Nonaktifkan Produk">' +
+                    (isAktif ? 'Nonaktifkan' : 'Aktifkan') +
+                    '</button>' +
+                    '<button type="button" data-action="edit" data-id="' + escapeHtml(prod.id) + '" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-zinc-700 text-zinc-200 transition cursor-pointer" title="Edit Produk">' +
+                    '<i data-lucide="pencil" class="w-4 h-4 pointer-events-none"></i>' +
+                    '</button>' +
+                    '<button type="button" data-action="delete" data-id="' + escapeHtml(prod.id) + '" class="p-2.5 rounded-xl bg-zinc-800 hover:bg-red-600/20 text-zinc-400 hover:text-red-400 transition cursor-pointer" title="Hapus Produk">' +
+                    '<i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>' +
+                    '</button>' +
+                    '</div>';
+                listEl.appendChild(card);
+            }
+            refreshIkonLucide();
+        }
+
+        function salinInfoAksesProduk(productId) {
+            const prod = ambilProdukDariCacheSaatIni(productId);
+            if (!prod) return;
+
+            const vercelBaseUrl = window.location.origin + window.location.pathname;
+            const baseUrl = isDecoupledApiMode ? vercelBaseUrl : (appState.webAppUrl || window.location.href.split('?')[0]);
+            if (!isDecoupledApiMode && isGasEnvironment && (!appState.webAppUrl || baseUrl.indexOf('googleusercontent.com') !== -1)) {
+                showToast('Pastikan Web App sudah di-Deploy (/exec) agar link produk valid untuk pembeli.', 'error');
+            }
+            const link = baseUrl + '?produk=' + encodeURIComponent(prod.id);
+            const tpl = appState.shareTemplate || 'Akses Produk: *{NAMA_PRODUK}*\nLink Portal: {LINK}\nMasuk menggunakan email yang Anda pakai saat pembelian di Lynk.id.';
+            const pesanTeks = tpl
+                .replace(/\{NAMA_PRODUK\}/g, prod.nama || '')
+                .replace(/\{LINK\}/g, link)
+                .replace(/\{PASSCODE\}/g, prod.passcode || '');
+            salinTeksKeClipboard(pesanTeks, null, 'Link Akses ' + prod.nama);
+        }
+
+        async function toggleStatusProdukCepat(productId) {
+            const prod = ambilProdukDariCacheSaatIni(productId);
+            if (!prod) return;
+            const statusBaru = (prod.status === 'Nonaktif') ? 'Aktif' : 'Nonaktif';
+
+            // Optimistic UI update
+            const oldStatus = prod.status;
+            prod.status = statusBaru;
+            if (statusBaru === 'Nonaktif') {
+                appCache.metrics.aktif = Math.max(0, appCache.metrics.aktif - 1);
+                appCache.metrics.nonaktif += 1;
+            } else {
+                appCache.metrics.nonaktif = Math.max(0, appCache.metrics.nonaktif - 1);
+                appCache.metrics.aktif += 1;
+            }
+            renderMetricsAdmin(appCache.metrics);
+            terapkanDataAdminDariHasil(appCache.adminPages[buatCacheKeyAdmin()]);
+
+            try {
+                const res = await callServer('ubahStatusProduk', [productId, statusBaru, appState.adminAuth]);
+                if (res && res.sukses) {
+                    invalidasiCacheAdmin(false);
+                    showToast(res.pesan || 'Status diperbarui.', 'success');
+                    muatDataDashboardAdmin(true);
+                } else {
+                    prod.status = oldStatus;
+                    invalidasiCacheAdmin(false);
+                    muatDataDashboardAdmin(true);
+                    showToast((res && res.pesan) ? res.pesan : 'Gagal mengubah status.', 'error');
+                }
+            } catch (err) {
+                invalidasiCacheAdmin(false);
+                muatDataDashboardAdmin(true);
+                showToast('Error ubah status: ' + err.message, 'error');
+            }
+        }
+
+        // =========================================================================
+        // 5. FORM TAMBAH / EDIT PRODUK (AUTO ID + DYNAMIC VIDEO & CODE)
+        // =========================================================================
+        async function bukaFormProduk(produkEdit) {
+            const wrapper = document.getElementById('admin-form-wrapper');
+            const titleEl = document.getElementById('form-produk-title');
+            const videoContainer = document.getElementById('video-inputs-container');
+            const codeContainer = document.getElementById('code-inputs-container');
+            const modeField = document.getElementById('prod-mode-edit');
+
+            videoContainer.innerHTML = '';
+            codeContainer.innerHTML = '';
+            appState.pendingExistingFiles = [];
+            appState.pendingNewFiles = [];
+            const fileInput = document.getElementById('input-upload-files');
+            if (fileInput) fileInput.value = '';
+
+            if (produkEdit) {
+                modeField.value = 'true';
+                titleEl.textContent = 'Edit Produk: ' + produkEdit.nama;
+                document.getElementById('prod-id').value = produkEdit.id || '';
+                document.getElementById('prod-nama').value = produkEdit.nama || '';
+                document.getElementById('prod-passcode').value = produkEdit.passcode || '';
+                document.getElementById('prod-lynk-name').value = produkEdit.namaProdukLynk || '';
+                document.getElementById('prod-status').value = (produkEdit.status === 'Nonaktif') ? 'Nonaktif' : 'Aktif';
+                document.getElementById('prod-deskripsi').value = produkEdit.deskripsi || '';
+
+                const vids = Array.isArray(produkEdit.videos) ? produkEdit.videos : [];
+                if (vids.length > 0) {
+                    for (let i = 0; i < vids.length; i++) tambahBarisVideo(vids[i].judul, vids[i].url, vids[i].catatan);
+                } else {
+                    tambahBarisVideo('', '', '');
+                }
+
+                const codes = Array.isArray(produkEdit.codes) ? produkEdit.codes : [];
+                if (codes.length > 0) {
+                    for (let j = 0; j < codes.length; j++) tambahBlokCode(codes[j].namaFile, codes[j].isiKode);
+                } else {
+                    tambahBlokCode('code.gs', '');
+                }
+
+                const existingAtts = Array.isArray(produkEdit.files) ? produkEdit.files : [];
+                for (let f = 0; f < existingAtts.length; f++) {
+                    appState.pendingExistingFiles.push(Object.assign({}, existingAtts[f]));
+                }
+                renderDaftarLampiranFormAdmin();
+            } else {
+                modeField.value = 'false';
+                titleEl.textContent = 'Tambah Produk Baru';
+                document.getElementById('prod-id').value = appCache.nextId || 'PRD-AUTO';
+                document.getElementById('prod-nama').value = '';
+                document.getElementById('prod-status').value = 'Aktif';
+                document.getElementById('prod-deskripsi').value = '';
+                document.getElementById('prod-lynk-name').value = '';
+                document.getElementById('prod-passcode').value = '';
+
+                tambahBarisVideo('1. Tutorial Pemasangan & Setup', '', '');
+                tambahBlokCode('setup.gs', '');
+                tambahBlokCode('code.gs', '');
+                tambahBlokCode('index.html', '');
+                renderDaftarLampiranFormAdmin();
+
+                if (isBackendConnected && !appCache.nextId) {
+                    try {
+                        const prev = await callServer('ambilPreviewIdProdukBerikutnya', [appState.adminAuth]);
+                        if (prev && prev.sukses && prev.nextId) {
+                            appCache.nextId = prev.nextId;
+                            if (modeField.value === 'false') {
+                                document.getElementById('prod-id').value = prev.nextId;
+                            }
+                        }
+                    } catch (_) {}
+                }
+            }
+
+            wrapper.classList.remove('hidden');
+            wrapper.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            refreshIkonLucide();
+        }
+
+        function tutupFormProduk() {
+            document.getElementById('admin-form-wrapper').classList.add('hidden');
+        }
+
+        function editProduk(productId) {
+            const prod = ambilProdukDariCacheSaatIni(productId);
+            if (prod) bukaFormProduk(prod);
+        }
+
+        function generatePasscodeAcak() {
+            const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+            let result = 'PRT-';
+            for (let i = 0; i < 6; i++) {
+                result += chars.charAt(Math.floor(Math.random() * chars.length));
+            }
+            document.getElementById('prod-passcode').value = result;
+        }
+
+        function tambahBarisVideo(judul, url, catatan) {
+            const container = document.getElementById('video-inputs-container');
+            const row = document.createElement('div');
+            row.className = 'p-3 rounded-xl bg-[#141417] border border-[#27272A] space-y-2 video-row';
+            row.innerHTML =
+                '<div class="grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-center">' +
+                '<div class="sm:col-span-5">' +
+                '<input type="text" placeholder="Judul Video (misal: Part 1 Setup)" value="' + escapeHtml(judul || '') + '" class="vid-judul w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#27272A] text-white text-xs focus:border-orange-500 focus:outline-none">' +
+                '</div>' +
+                '<div class="sm:col-span-6">' +
+                '<input type="url" placeholder="Link YouTube atau Google Drive..." value="' + escapeHtml(url || '') + '" class="vid-url w-full px-3.5 py-2.5 rounded-xl bg-[#09090B] border border-[#27272A] text-white text-xs focus:border-orange-500 focus:outline-none">' +
+                '</div>' +
+                '<div class="sm:col-span-1 flex justify-end">' +
+                '<button type="button" data-remove-video="1" class="p-2 rounded-lg text-zinc-500 hover:text-red-400 hover:bg-zinc-800 transition cursor-pointer" title="Hapus Video">' +
+                '<i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>' +
+                '</button>' +
+                '</div>' +
+                '</div>' +
+                '<div>' +
+                '<textarea rows="2" placeholder="Catatan penjelasan untuk user (opsional)..." class="vid-catatan w-full px-3.5 py-2 rounded-xl bg-[#09090B] border border-[#27272A] text-zinc-200 text-xs focus:border-orange-500 focus:outline-none leading-relaxed"></textarea>' +
+                '</div>';
+            row.querySelector('.vid-catatan').value = String(catatan || '');
+            container.appendChild(row);
+            refreshIkonLucide();
+        }
+
+        function handlePilihFileLampiran(e) {
+            const files = e.target && e.target.files ? e.target.files : [];
+            const maxBytes = 10 * 1024 * 1024;
+            for (let i = 0; i < files.length; i++) {
+                const file = files[i];
+                if (file.size > maxBytes) {
+                    showToast('File "' + file.name + '" melebihi batas maksimal 10 MB.', 'error');
+                    continue;
+                }
+                (function (fObj) {
+                    const reader = new FileReader();
+                    reader.onload = function (ev) {
+                        appState.pendingNewFiles.push({
+                            namaFile: fObj.name,
+                            mimeType: fObj.type || 'application/octet-stream',
+                            ukuranBytes: fObj.size || 0,
+                            base64Data: String(ev.target && ev.target.result ? ev.target.result : '')
+                        });
+                        renderDaftarLampiranFormAdmin();
+                    };
+                    reader.readAsDataURL(fObj);
+                })(file);
+            }
+            e.target.value = '';
+        }
+
+        function renderDaftarLampiranFormAdmin() {
+            const exEl = document.getElementById('files-existing-container');
+            const newEl = document.getElementById('files-new-container');
+            exEl.innerHTML = '';
+            newEl.innerHTML = '';
+
+            for (let i = 0; i < appState.pendingExistingFiles.length; i++) {
+                const f = appState.pendingExistingFiles[i];
+                const sz = formatUkuranFile(f.ukuranBytes);
+                const row = document.createElement('div');
+                row.className = 'px-3.5 py-2.5 rounded-xl bg-[#141417] border border-[#27272A] flex items-center justify-between gap-3';
+                row.innerHTML =
+                    '<div class="flex items-center gap-2.5 min-w-0">' +
+                    '<i data-lucide="file-check" class="w-4 h-4 text-emerald-400 shrink-0"></i>' +
+                    '<span class="text-xs text-white font-medium break-all">' + escapeHtml(f.namaFile) + '</span>' +
+                    (sz ? '<span class="text-[11px] text-zinc-400 shrink-0">(' + escapeHtml(sz) + ')</span>' : '') +
+                    '</div>' +
+                    '<button type="button" data-remove-existing-file="' + String(i) + '" class="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition cursor-pointer" title="Hapus Lampiran">' +
+                    '<i data-lucide="trash-2" class="w-4 h-4 pointer-events-none"></i>' +
+                    '</button>';
+                exEl.appendChild(row);
+            }
+
+            for (let j = 0; j < appState.pendingNewFiles.length; j++) {
+                const nf = appState.pendingNewFiles[j];
+                const nsz = formatUkuranFile(nf.ukuranBytes);
+                const nRow = document.createElement('div');
+                nRow.className = 'px-3.5 py-2.5 rounded-xl bg-[#141417] border border-orange-500/30 flex items-center justify-between gap-3';
+                nRow.innerHTML =
+                    '<div class="flex items-center gap-2.5 min-w-0">' +
+                    '<i data-lucide="upload-cloud" class="w-4 h-4 text-orange-400 shrink-0"></i>' +
+                    '<span class="text-xs text-orange-200 font-medium break-all">' + escapeHtml(nf.namaFile) + '</span>' +
+                    (nsz ? '<span class="text-[11px] text-zinc-400 shrink-0">(' + escapeHtml(nsz) + ' - Siap Upload)</span>' : '') +
+                    '</div>' +
+                    '<button type="button" data-remove-new-file="' + String(j) + '" class="p-1.5 rounded-lg text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition cursor-pointer" title="Batal Upload">' +
+                    '<i data-lucide="x" class="w-4 h-4 pointer-events-none"></i>' +
+                    '</button>';
+                newEl.appendChild(nRow);
+            }
+
+            refreshIkonLucide();
+        }
+
+        function tambahBlokCode(namaFile, isiKode) {
+            const container = document.getElementById('code-inputs-container');
+            const block = document.createElement('div');
+            block.className = 'p-4 rounded-xl bg-[#141417] border border-[#27272A] space-y-3 code-block';
+            block.innerHTML =
+                '<div class="flex items-center justify-between gap-3">' +
+                '<div class="flex items-center gap-2 flex-1">' +
+                '<i data-lucide="file-code" class="w-4 h-4 text-orange-500 shrink-0"></i>' +
+                '<input type="text" required placeholder="Nama File (misal: code.gs, setup.gs, index.html)" value="' + escapeHtml(namaFile || '') + '" class="code-filename w-full max-w-xs px-3 py-1.5 rounded-lg bg-[#09090B] border border-[#27272A] text-white font-mono text-xs focus:border-orange-500 focus:outline-none">' +
+                '</div>' +
+                '<button type="button" data-remove-code="1" class="px-2.5 py-1.5 rounded-lg text-xs text-zinc-400 hover:text-red-400 hover:bg-zinc-800 transition flex items-center gap-1 cursor-pointer">' +
+                '<i data-lucide="trash-2" class="w-3.5 h-3.5 pointer-events-none"></i>' +
+                '<span class="pointer-events-none">Hapus</span>' +
+                '</button>' +
+                '</div>' +
+                '<textarea rows="6" required placeholder="Tempelkan isi source code file ini di sini..." class="code-content w-full p-3 rounded-xl bg-[#09090B] border border-[#27272A] text-zinc-200 font-mono text-xs focus:border-orange-500 focus:outline-none leading-relaxed"></textarea>';
+            block.querySelector('.code-content').value = String(isiKode || '');
+            container.appendChild(block);
+            refreshIkonLucide();
+        }
+
+        function hapusBlokCode(btn) {
+            const container = document.getElementById('code-inputs-container');
+            if (container.querySelectorAll('.code-block').length <= 1) {
+                showToast('Minimal harus terdapat 1 file source code.', 'error');
+                return;
+            }
+            const blk = btn.closest('.code-block');
+            if (blk) blk.remove();
+        }
+
+        async function handleSimpanProduk(e) {
+            if (!validasiFormAman('form-produk', e)) return;
+
+            const isEdit = (document.getElementById('prod-mode-edit').value === 'true');
+            const id = document.getElementById('prod-id').value.trim();
+            const nama = document.getElementById('prod-nama').value.trim();
+            const passcode = document.getElementById('prod-passcode').value.trim();
+            const status = document.getElementById('prod-status').value;
+            const deskripsi = document.getElementById('prod-deskripsi').value.trim();
+            const namaProdukLynk = document.getElementById('prod-lynk-name').value.trim();
+
+            const videos = [];
+            const videoRows = document.querySelectorAll('#video-inputs-container .video-row');
+            for (let i = 0; i < videoRows.length; i++) {
+                const judul = videoRows[i].querySelector('.vid-judul').value.trim();
+                const url = videoRows[i].querySelector('.vid-url').value.trim();
+                const catatanEl = videoRows[i].querySelector('.vid-catatan');
+                const catatan = catatanEl ? catatanEl.value.trim() : '';
+                if (url) {
+                    videos.push({ judul: judul || 'Video Tutorial', url: url, catatan: catatan });
+                }
+            }
+
+            const codes = [];
+            const codeBlocks = document.querySelectorAll('#code-inputs-container .code-block');
+            for (let j = 0; j < codeBlocks.length; j++) {
+                const namaFile = codeBlocks[j].querySelector('.code-filename').value.trim();
+                const isiKode = codeBlocks[j].querySelector('.code-content').value;
+                if (namaFile && isiKode.trim()) {
+                    codes.push({ namaFile: namaFile, isiKode: isiKode });
+                }
+            }
+
+            if (codes.length === 0) {
+                showToast('Isi minimal satu file source code lengkap dengan nama filenya.', 'error');
+                return;
+            }
+
+            const payload = {
+                isEdit: isEdit,
+                id: id,
+                nama: nama,
+                deskripsi: deskripsi,
+                passcode: passcode,
+                namaProdukLynk: namaProdukLynk,
+                status: status,
+                videos: videos,
+                codes: codes,
+                existingFiles: appState.pendingExistingFiles,
+                newFiles: appState.pendingNewFiles
+            };
+
+            const btn = document.getElementById('btn-save-produk');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="pointer-events-none">Menyimpan...</span>';
+
+            try {
+                const res = await callServer('simpanProduk', [payload, appState.adminAuth]);
+                if (res && res.sukses) {
+                    if (res.nextId) appCache.nextId = res.nextId;
+                    invalidasiCacheAdmin(false);
+                    showToast(res.pesan || 'Produk berhasil disimpan!', 'success');
+                    tutupFormProduk();
+                    appState.page = 1;
+                    muatDataDashboardAdmin(true);
+                } else {
+                    showToast((res && res.pesan) ? res.pesan : 'Gagal menyimpan produk.', 'error');
+                }
+            } catch (err) {
+                showToast('Gagal menyimpan: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                refreshIkonLucide();
+            }
+        }
+
+        function konfirmasiHapusProduk(idProduk) {
+            const prod = ambilProdukDariCacheSaatIni(idProduk);
+            const namaProduk = prod ? prod.nama : idProduk;
+            bukaModalKonfirmasi(
+                'Hapus Produk',
+                'Apakah Anda yakin ingin menghapus produk "' + namaProduk + '" beserta seluruh source code-nya? Tindakan ini tidak dapat dibatalkan.',
+                async function () {
+                    try {
+                        const res = await callServer('hapusProduk', [String(idProduk), appState.adminAuth]);
+                        if (res && res.sukses) {
+                            if (res.nextId) appCache.nextId = res.nextId;
+                            invalidasiCacheAdmin(false);
+                            showToast(res.pesan || 'Produk dihapus.', 'success');
+                            muatDataDashboardAdmin(true);
+                        } else {
+                            showToast((res && res.pesan) ? res.pesan : 'Gagal menghapus produk.', 'error');
+                        }
+                    } catch (err) {
+                        showToast('Error hapus produk: ' + err.message, 'error');
+                    }
+                }
+            );
+        }
+
+        // =========================================================================
+        // 6. PENGATURAN PORTAL ADMIN (DENGAN CACHE MEMORI)
+        // =========================================================================
+        function isiFormPengaturan(cfg) {
+            document.getElementById('set-admin-user').value = cfg.ADMIN_USER || '';
+            const passEl = document.getElementById('set-admin-pass');
+            passEl.type = 'password';
+            passEl.value = cfg.ADMIN_PASS || '';
+            const eyeIcon = document.getElementById('set-admin-eye-icon');
+            if (eyeIcon) eyeIcon.setAttribute('data-lucide', 'eye');
+            document.getElementById('set-wa-number').value = cfg.WA_NUMBER || '';
+            document.getElementById('set-wa-message').value = cfg.WA_MESSAGE || '';
+            document.getElementById('set-portal-subtitle').value = cfg.PORTAL_SUBTITLE || appState.portalSubtitle;
+            document.getElementById('set-share-template').value = cfg.SHARE_TEMPLATE || appState.shareTemplate;
+            document.getElementById('set-require-akad').value = (cfg.REQUIRE_AKAD === 'Tidak') ? 'Tidak' : 'Ya';
+            document.getElementById('set-lynk-sheet-id').value = cfg.LYNK_SHEET_ID || '1QDka92vQpR9C5n1wFlM4ybb9x2GTLKETy_N1r1Nf2C4';
+            document.getElementById('set-lynk-sheet-name').value = cfg.LYNK_SHEET_NAME || '';
+            document.getElementById('set-lynk-col-produk').value = cfg.LYNK_COL_PRODUK || 'A';
+            document.getElementById('set-lynk-col-status').value = cfg.LYNK_COL_STATUS || 'P';
+            document.getElementById('set-lynk-col-email').value = cfg.LYNK_COL_EMAIL || 'Q';
+            document.getElementById('set-lynk-col-name').value = cfg.LYNK_COL_NAME || 'R';
+            document.getElementById('set-lynk-status-valid').value = cfg.LYNK_STATUS_VALID || 'SUCCESS,PAID,COMPLETED,SETTLED,LUNAS';
+            const resBox = document.getElementById('lynk-test-result');
+            if (resBox) resBox.classList.add('hidden');
+            updatePratinjauLinkWaPengaturan();
+            refreshIkonLucide();
+        }
+
+        async function muatPengaturanAdmin(forceRefresh) {
+            if (!forceRefresh && appCache.config) {
+                isiFormPengaturan(appCache.config);
+                return;
+            }
+            try {
+                const res = await callServer('ambilPengaturanAdmin', [appState.adminAuth]);
+                if (res && res.sukses && res.config) {
+                    appCache.config = res.config;
+                    isiFormPengaturan(res.config);
+                } else if (res && res.pesan) {
+                    showToast(res.pesan, 'error');
+                }
+            } catch (err) {
+                showToast('Gagal memuat pengaturan: ' + err.message, 'error');
+            }
+        }
+
+        async function handleTesKoneksiLynk() {
+            const btn = document.getElementById('btn-test-lynk-sheet');
+            const box = document.getElementById('lynk-test-result');
+            const ori = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = 'Menguji...';
+            box.classList.add('hidden');
+
+            const lynkPayload = {
+                LYNK_SHEET_ID: document.getElementById('set-lynk-sheet-id').value.trim(),
+                LYNK_SHEET_NAME: document.getElementById('set-lynk-sheet-name').value.trim(),
+                LYNK_COL_PRODUK: document.getElementById('set-lynk-col-produk').value.trim(),
+                LYNK_COL_STATUS: document.getElementById('set-lynk-col-status').value.trim(),
+                LYNK_COL_EMAIL: document.getElementById('set-lynk-col-email').value.trim()
+            };
+
+            try {
+                const res = await callServer('tesKoneksiSheetLynk', [lynkPayload, appState.adminAuth]);
+                box.classList.remove('hidden', 'bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300', 'bg-red-500/10', 'border-red-500/30', 'text-red-300');
+                if (res && res.sukses) {
+                    box.classList.add('bg-emerald-500/10', 'border-emerald-500/30', 'text-emerald-300');
+                    const info = res.infoKolom || {};
+                    box.textContent = res.pesan + ' | Produk=' + (info.produk || '-') + ' | Status=' + (info.status || '-') + ' | Email=' + (info.email || '-');
+                    showToast('Koneksi Sheet Lynk.id berhasil!', 'success');
+                } else {
+                    box.classList.add('bg-red-500/10', 'border-red-500/30', 'text-red-300');
+                    box.textContent = (res && res.pesan) ? res.pesan : 'Gagal terhubung ke Sheet Lynk.id.';
+                    showToast(box.textContent, 'error');
+                }
+            } catch (err) {
+                box.classList.remove('hidden');
+                box.classList.add('bg-red-500/10', 'border-red-500/30', 'text-red-300');
+                box.textContent = 'Error: ' + err.message;
+                showToast('Error tes koneksi: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = ori;
+                refreshIkonLucide();
+            }
+        }
+
+        async function handleSimpanPengaturan(e) {
+            if (!validasiFormAman('form-pengaturan', e)) return;
+            const btn = document.getElementById('btn-save-settings');
+            const originalHtml = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<span class="pointer-events-none">Menyimpan Pengaturan...</span>';
+
+            const payload = {
+                ADMIN_USER: document.getElementById('set-admin-user').value.trim(),
+                ADMIN_PASS: document.getElementById('set-admin-pass').value.trim(),
+                WA_NUMBER: normalisasiWaLokal(document.getElementById('set-wa-number').value),
+                WA_MESSAGE: document.getElementById('set-wa-message').value.trim(),
+                PORTAL_SUBTITLE: document.getElementById('set-portal-subtitle').value.trim(),
+                SHARE_TEMPLATE: document.getElementById('set-share-template').value.trim(),
+                REQUIRE_AKAD: document.getElementById('set-require-akad').value,
+                LYNK_SHEET_ID: document.getElementById('set-lynk-sheet-id').value.trim(),
+                LYNK_SHEET_NAME: document.getElementById('set-lynk-sheet-name').value.trim(),
+                LYNK_COL_PRODUK: document.getElementById('set-lynk-col-produk').value.trim().toUpperCase(),
+                LYNK_COL_STATUS: document.getElementById('set-lynk-col-status').value.trim().toUpperCase(),
+                LYNK_COL_EMAIL: document.getElementById('set-lynk-col-email').value.trim().toUpperCase(),
+                LYNK_COL_NAME: document.getElementById('set-lynk-col-name').value.trim().toUpperCase(),
+                LYNK_STATUS_VALID: document.getElementById('set-lynk-status-valid').value.trim()
+            };
+
+            try {
+                const res = await callServer('simpanPengaturanAdmin', [payload, appState.adminAuth]);
+                if (res && res.sukses) {
+                    const savedCfg = Object.assign({}, payload, res.config || {});
+                    appState.adminAuth = { username: savedCfg.ADMIN_USER, password: savedCfg.ADMIN_PASS };
+                    appState.waNumber = savedCfg.WA_NUMBER;
+                    appState.waMessage = savedCfg.WA_MESSAGE;
+                    appState.portalSubtitle = savedCfg.PORTAL_SUBTITLE;
+                    appState.shareTemplate = savedCfg.SHARE_TEMPLATE;
+                    appState.requireAkad = savedCfg.REQUIRE_AKAD;
+                    appCache.config = Object.assign({}, appCache.config || {}, savedCfg);
+                    document.getElementById('set-wa-number').value = savedCfg.WA_NUMBER;
+                    updateSemuaLinkWhatsApp();
+                    showToast(res.pesan || 'Pengaturan disimpan!', 'success');
+                } else {
+                    showToast((res && res.pesan) ? res.pesan : 'Gagal menyimpan pengaturan.', 'error');
+                }
+            } catch (err) {
+                showToast('Error menyimpan pengaturan: ' + err.message, 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHtml;
+                refreshIkonLucide();
+            }
+        }
+
+        // =========================================================================
+        // 7. UTILITAS UI: TOAST, MODAL KUSTOM & ESCAPING HTML
+        // =========================================================================
+        function showToast(message, type) {
+            const container = document.getElementById('toast-container');
+            if (!container) return;
+            const toast = document.createElement('div');
+            const toastType = type || 'info';
+
+            let borderClass = 'border-zinc-700';
+            let iconName = 'info';
+            let iconColor = 'text-orange-500';
+
+            if (toastType === 'success') {
+                borderClass = 'border-emerald-500/40';
+                iconName = 'check-circle-2';
+                iconColor = 'text-emerald-400';
+            } else if (toastType === 'error') {
+                borderClass = 'border-red-500/40';
+                iconName = 'alert-circle';
+                iconColor = 'text-red-400';
+            }
+
+            toast.className = 'pointer-events-auto flex items-center gap-3 px-4 py-3 rounded-xl bg-[#141417] border ' + borderClass + ' text-white text-xs font-medium shadow-2xl transition-all duration-300 max-w-sm';
+            toast.innerHTML =
+                '<i data-lucide="' + iconName + '" class="w-4 h-4 ' + iconColor + ' shrink-0"></i>' +
+                '<span class="leading-snug">' + escapeHtml(message) + '</span>';
+
+            container.appendChild(toast);
+            refreshIkonLucide();
+
+            setTimeout(function () {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-8px)';
+                setTimeout(function () {
+                    toast.remove();
+                }, 300);
+            }, 3500);
+        }
+
+        function bukaModalKonfirmasi(title, message, onConfirm) {
+            const modal = document.getElementById('custom-confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-message').textContent = message;
+
+            const cancelBtn = document.getElementById('confirm-cancel-btn');
+            const okBtn = document.getElementById('confirm-ok-btn');
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+
+            function tutupModal() {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+
+            cancelBtn.onclick = tutupModal;
+            okBtn.onclick = function () {
+                tutupModal();
+                if (typeof onConfirm === 'function') onConfirm();
+            };
+        }
+
+        function escapeHtml(str) {
+            return String(str || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+
+</html>
